@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Solicitud #{{ req.id }}</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            font-size: 12px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .info {
+            margin-bottom: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+
+        th,
+        td {
+            border: 1px solid #000;
+            padding: 5px;
+            text-align: left;
+        }
+
+        th {
+            background-color: #f0f0f0;
+        }
+
+        .signatures {
+            margin-top: 50px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .signature-box {
+            border-top: 1px solid #000;
+            width: 40%;
+            text-align: center;
+            padding-top: 5px;
+        }
+
+        @media print {
+            .no-print {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="no-print" style="margin-bottom: 20px;">
+        <button onclick="window.print()">Imprimir</button>
+        <button onclick="window.close()">Cerrar</button>
+    </div>
+
+    <div class="header">
+        <h2>SOLICITUD DE TRANSFERENCIA DE ALMACÉN</h2>
+        <h3>N°: {{ req.id|stringformat:"06d" }}</h3>
+    </div>
+
+    <div class="info">
+        <p><strong>Fecha:</strong> {{ req.created_at|date:"d/m/Y H:i" }}</p>
+        <p><strong>Solicitante:</strong> {{ req.requester.get_full_name|default:req.requester.username }} ({{
+            req.requester.get_role_display }})</p>
+        <p><strong>Observaciones:</strong> {{ req.observation|default:"-" }}</p>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Código</th>
+                <th>Producto</th>
+                <th>UMB</th>
+                <th style="text-align: right;">Cant. Solicitada</th>
+                <th style="text-align: right;">Cant. Aprobada</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for detail in req.details.all %}
+            <tr>
+                <td>{{ detail.product.code }}</td>
+                <td>{{ detail.product.name }}</td>
+                <td>{{ detail.product.unit_measure }}</td>
+                <td style="text-align: right;">{{ detail.quantity_requested }}</td>
+                <td style="text-align: right;"></td> <!-- Empty for manual check -->
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="signatures">
+        <div class="signature-box">
+            <p>Solicitado Por</p>
+        </div>
+        <div class="signature-box">
+            <p>Autorizado Por (Almacen A002)</p>
+        </div>
+    </div>
+</body>
+
+</html>

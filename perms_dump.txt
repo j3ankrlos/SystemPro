@@ -1,0 +1,29 @@
+--- SYSTEM PERMISSIONS SAMPLE ---
+Code: auth.manage_roles, Module: authentication
+Code: auth.manage_users, Module: authentication
+Code: certificates.manage, Module: certificates
+Code: certificates.manage_causes, Module: certificates
+Code: certificates.view, Module: certificates
+Code: inventory.delete, Module: inventory
+Code: inventory.manage, Module: inventory
+Code: inventory.view, Module: inventory
+Code: personnel.manage, Module: personnel
+Code: personnel.view, Module: personnel
+
+--- VETERINARIO ROLE PERMISSIONS ---
+ - auth.manage_roles
+ - auth.manage_users
+ - certificates.manage
+ - certificates.manage_causes
+ - certificates.view
+ - inventory.delete
+ - inventory.manage
+ - inventory.view
+ - personnel.manage
+ - personnel.view
+ - reports.export
+ - reports.view
+
+--- USERS ---
+User: admin, Role: Admin
+User: RIsaya, Role: Veterinario

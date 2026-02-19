@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if object %}Editar{% else %}Nuevo{% endif %} Rol - Granja System{% endblock %}
+
+{% block page_title %}Formulario de Rol{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="card bg-dark border-secondary shadow">
+            <div class="card-header border-secondary bg-primary bg-opacity-10 py-3">
+                <h5 class="mb-0 text-primary">
+                    <i class="bi bi-shield-plus me-2"></i>
+                    {% if object %}EDITAR ROL: {{ object.name }}{% else %}NUEVO REGISTRO DE ROL{% endif %}
+                </h5>
+            </div>
+            <div class="card-body p-4 text-white">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="mb-4">
+                        <label for="{{ form.name.id_for_label }}" class="form-label text-secondary small fw-bold">
+                            NOMBRE DEL ROL
+                        </label>
+                        {{ form.name }}
+                        {% if form.name.errors %}
+                            <div class="text-danger small mt-1">{{ form.name.errors }}</div>
+                        {% endif %}
+                        <div class="form-text text-secondary mt-2">
+                            Define el nombre descriptivo del rol (ej. Supervisor, Operador, etc.)
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label text-secondary small fw-bold mb-3 d-block">
+                            PERMISOS ASIGNADOS
+                        </label>
+                        
+                        <div class="row g-4">
+                            {% for module, perms in form.permissions_by_module.items %}
+                            <div class="col-md-4">
+                                <div class="card bg-dark bg-opacity-50 border-secondary h-100">
+                                    <div class="card-header bg-secondary bg-opacity-10 border-secondary py-2">
+                                        <span class="text-primary small fw-bold">
+                                            <i class="bi bi-shield-check me-2"></i>{{ module }}
+                                        </span>
+                                    </div>
+                                    <div class="card-body">
+                                        {% for perm in perms %}
+                                        <div class="form-check mb-2">
+                                            <input type="checkbox" name="permissions" value="{{ perm.id }}" 
+                                                   class="form-check-input" id="perm_{{ perm.id }}"
+                                                   {% if perm in form.instance.permissions.all %}checked{% endif %}>
+                                            <label class="form-check-label text-white-50 small" for="perm_{{ perm.id }}">
+                                                {{ perm.description }}
+                                            </label>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between mt-5 pt-3 border-top border-secondary border-opacity-25">
+                        <a href="{% url 'authentication:manage_roles' %}" class="btn btn-outline-secondary px-4">
+                            <i class="bi bi-arrow-left me-2"></i>VOLVER
+                        </a>
+                        <button type="submit" class="btn btn-primary px-5">
+                            <i class="bi bi-save me-2"></i>{% if object %}ACTUALIZAR{% else %}CREAR{% endif %} ROL
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Add form-control class to name input
+        const nameInput = document.getElementById('id_name');
+        if (nameInput) {
+            nameInput.classList.add('form-control', 'bg-dark', 'text-white', 'border-secondary');
+        }
+    });
+</script>
+{% endblock %}
+{% endblock %}

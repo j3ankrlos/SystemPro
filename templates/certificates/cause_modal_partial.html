@@ -1,0 +1,45 @@
+<div class="modal-header border-secondary text-info">
+    <h5 class="modal-title fw-bold text-uppercase small">Añadir Nueva Causa de Muerte</h5>
+    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+</div>
+<form hx-post="{% url 'cause_create_partial' %}" hx-target="#causeModalContent" hx-swap="innerHTML">
+    {% csrf_token %}
+    <div class="modal-body">
+        <div class="mb-3">
+            <label class="form-label text-info fw-bold small">Nombre de la Causa</label>
+            {{ form.name }}
+        </div>
+        <div class="mb-3">
+            <label class="form-label text-info fw-bold small">Sistema Afectado</label>
+            {{ form.system }}
+        </div>
+        <div class="alert alert-info py-2 small mb-0">
+            <i class="bi bi-info-circle me-2"></i>
+            Esta nueva causa estará disponible para todos los certificados.
+        </div>
+    </div>
+    <div class="modal-footer border-secondary">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+        <button type="submit" class="btn btn-primary btn-sm px-4">
+            <i class="bi bi-plus-lg me-1"></i> Crear y Usar
+        </button>
+    </div>
+</form>
+
+<script>
+    // Initialize Tom Select for the creation modal
+    (function() {
+        const select = document.querySelector('#causeModalContent .select-system-dynamic');
+        if (select) {
+            new TomSelect(select, {
+                create: true,
+                placeholder: 'Seleccionar o escribir nuevo...',
+                render: {
+                    option_create: function(data, escape) {
+                        return '<div class="create text-warning p-2 small"><i class="bi bi-plus-circle me-1"></i> Añadir sistema: <strong>' + escape(data.input) + '</strong></div>';
+                    }
+                }
+            });
+        }
+    })();
+</script>

@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}Planillas de Consumo - Granja System{% endblock %}
+
+{% block page_title %}Registros de Consumo de Medicinas y Materiales{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card bg-dark border-secondary text-white shadow">
+            <div class="card-header border-secondary d-flex justify-content-between align-items-center bg-dark py-3">
+                <h5 class="mb-0 fw-bold">Historial de Planillas</h5>
+                <a href="{% url 'consumption_create' %}" class="btn btn-primary d-flex align-items-center gap-2">
+                    <i class="bi bi-plus-lg"></i> Nueva Planilla
+                </a>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-dark table-hover align-middle border-secondary">
+                        <thead class="bg-dark text-white-50">
+                            <tr>
+                                <th>{% trans "N°" %}</th>
+                                <th>{% trans "Fecha PIC" %}</th>
+                                <th>{% trans "Fecha" %}</th>
+                                <th>{% trans "Responsable" %}</th>
+                                <th>{% trans "Traspaso A006" %}</th>
+                                <th>{% trans "Estado" %}</th>
+                                <th class="text-center">{% trans "Acciones" %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for planilla in planillas %}
+                            <tr>
+                                <td class="fw-bold">#{{ planilla.id }}</td>
+                                <td><span class="badge bg-outline-info border border-info text-info">{{ planilla.pic_number|default:"-" }}</span></td>
+                                <td>{{ planilla.date|date:"d/m/Y" }}</td>
+                                <td>{{ planilla.responsible.get_full_name|default:planilla.responsible.username }}</td>
+                                <td>{{ planilla.traspaso_reference|default:"-" }}</td>
+                                <td>
+                                    {% if planilla.status == 'OPEN' %}
+                                        <span class="badge bg-warning text-dark"><i class="bi bi-unlock-fill"></i> Abierta</span>
+                                    {% else %}
+                                        <span class="badge bg-success"><i class="bi bi-lock-fill"></i> Cerrada</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    <div class="d-flex justify-content-center gap-2">
+                                        <!-- Generar PDF -->
+                                        <a href="{% url 'consumption_export' planilla.pk %}" 
+                                           class="btn btn-outline-danger btn-sm rounded-circle hover-scale shadow-sm d-flex align-items-center justify-content-center" 
+                                           title="Generar y Guardar PDF"
+                                           style="width: 38px; height: 38px;">
+                                            <i class="bi bi-file-earmark-pdf-fill"></i>
+                                        </a>
+
+                                        <!-- Ver PDF Guardado -->
+                                        <a href="{% if planilla.pdf_file %}{{ planilla.pdf_file.url }}{% else %}#{% endif %}" 
+                                           class="btn btn-outline-info btn-sm rounded-circle hover-scale shadow-sm d-flex align-items-center justify-content-center position-relative" 
+                                           title="{% if planilla.pdf_file %}Ver PDF Guardado{% else %}Sin PDF generado{% endif %}"
+                                           target="_blank"
+                                           {% if not planilla.pdf_file %}style="pointer-events: none; opacity: 0.3; width: 38px; height: 38px;"{% else %}style="width: 38px; height: 38px;"{% endif %}>
+                                            <i class="bi bi-eye-fill"></i>
+                                            {% if planilla.pdf_file %}
+                                                <span class="position-absolute top-0 start-100 translate-middle p-1 bg-success border border-dark rounded-circle" style="padding: 0.25rem !important;"></span>
+                                            {% endif %}
+                                        </a>
+
+                                        <!-- Editar -->
+                                        <a href="{% url 'consumption_edit' planilla.pk %}" 
+                                           class="btn btn-outline-warning btn-sm rounded-circle hover-scale shadow-sm d-flex align-items-center justify-content-center" 
+                                           title="Ver / Editar Planilla"
+                                           style="width: 38px; height: 38px;">
+                                            <i class="bi bi-pencil-fill"></i>
+                                        </a>
+
+                                        <!-- Cerrar / Bloqueo -->
+                                        {% if planilla.status == 'OPEN' %}
+                                            <button type="button" 
+                                                    class="btn btn-outline-success btn-sm rounded-circle hover-scale shadow-sm d-flex align-items-center justify-content-center" 
+                                                    onclick="confirmClose('{{ planilla.pk }}')" 
+                                                    title="Finalizar y Cerrar Planilla"
+                                                    style="width: 38px; height: 38px;">
+                                                <i class="bi bi-check-lg"></i>
+                                            </button>
+                                        {% else %}
+                                            <div class="btn btn-outline-secondary btn-sm rounded-circle shadow-sm d-flex align-items-center justify-content-center" 
+                                                 title="Planilla Cerrada"
+                                                 style="width: 38px; height: 38px; cursor: default; opacity: 0.5;">
+                                                <i class="bi bi-lock-fill"></i>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="7" class="text-center py-5 text-white-50">
+                                    <i class="bi bi-info-circle display-4 d-block mb-3"></i>
+                                    {% trans "No se han generado planillas el día de hoy." %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                {% if is_paginated %}
+                    {% include 'partials/pagination.html' %}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .hover-scale {
+        transition: transform 0.2s ease-in-out;
+    }
+    .hover-scale:hover {
+        transform: scale(1.1);
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function confirmClose(pk) {
+        Swal.fire({
+            title: '¿Cerrar Planilla?',
+            text: "Una vez cerrada no se podrán editar los consumos.",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#198754',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: 'Sí, cerrar',
+            cancelButtonText: 'Cancelar',
+            background: '#212529',
+            color: '#fff'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                window.location.href = `/inventory/consumption/${pk}/close/`;
+            }
+        })
+    }
+</script>
+{% endblock %}

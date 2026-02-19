@@ -1,0 +1,149 @@
+<nav id="sidebar" class="bg-dark border-end border-secondary d-flex flex-column">
+    <div class="sidebar-header p-3 border-bottom border-secondary">
+        <h3 class="text-white fs-5">Granja System</h3>
+        <small class="text-secondary">Gestión Integral</small>
+    </div>
+
+    <ul class="list-unstyled components p-2">
+        <li class="mb-1">
+            <a href="{% url 'dashboard' %}" class="nav-link text-white px-3 py-2 rounded hover-bg-secondary">
+                <i class="bi bi-speedometer2 me-2"></i> Dashboard
+            </a>
+        </li>
+
+        {% if perms.inventory.view or user.is_superuser %}
+        <li class="mb-1">
+            <button
+                class="btn btn-toggle d-inline-flex align-items-center rounded border-0 collapsed text-white w-100 px-3 py-2"
+                data-bs-toggle="collapse" data-bs-target="#inventory-collapse" aria-expanded="false">
+                <i class="bi bi-box-seam me-2"></i> Inventario
+            </button>
+            <div class="collapse" id="inventory-collapse">
+                <ul class="btn-toggle-nav list-unstyled fw-normal pb-1 ms-3 mt-2">
+                    <li class="mb-2">
+                        <a href="{% url 'inventory_a002_list' %}"
+                           class="submenu-link d-block text-secondary text-decoration-none rounded px-3 py-2">
+                            <i class="bi bi-chevron-right me-2"></i>Almacén A002
+                        </a>
+                    </li>
+                    <li class="mb-2">
+                        <a href="{% url 'inventory_a006_list' %}"
+                           class="submenu-link d-block text-secondary text-decoration-none rounded px-3 py-2">
+                            <i class="bi bi-chevron-right me-2"></i>Almacén A006
+                        </a>
+                    </li>
+                    <li class="mb-2">
+                        <a href="{% url 'transfer_request_list' %}"
+                           class="submenu-link d-block text-secondary text-decoration-none rounded px-3 py-2">
+                            <i class="bi bi-chevron-right me-2"></i>Solicitudes
+                        </a>
+                    </li>
+                    <li class="mb-2">
+                        <a href="{% url 'consumption_list' %}"
+                           class="submenu-link d-block text-secondary text-decoration-none rounded px-3 py-2">
+                            <i class="bi bi-chevron-right me-2"></i>Consumos Granja
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </li>
+        {% endif %}
+
+        {% if perms.certificates.view or user.is_superuser %}
+        <li class="mb-1">
+            <button
+                class="btn btn-toggle d-inline-flex align-items-center rounded border-0 collapsed text-white w-100 px-3 py-2"
+                data-bs-toggle="collapse" data-bs-target="#certificates-collapse" aria-expanded="false">
+                <i class="bi bi-file-earmark-medical me-2"></i> Certificados
+            </button>
+            <div class="collapse" id="certificates-collapse">
+                <ul class="btn-toggle-nav list-unstyled fw-normal pb-1 ms-3 mt-2">
+                    <li class="mb-2">
+                        <a href="{% url 'certificate_list' %}"
+                           class="submenu-link d-block text-secondary text-decoration-none rounded px-3 py-2">
+                            <i class="bi bi-chevron-right me-2"></i>Listado
+                        </a>
+                    </li>
+                    {% if perms.certificates.manage_causes or user.is_superuser %}
+                    <li class="mb-2">
+                        <a href="{% url 'cause_manage' %}"
+                           class="submenu-link d-block text-secondary text-decoration-none rounded px-3 py-2">
+                            <i class="bi bi-layout-wtf me-2"></i>Mantenimiento Causas
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </li>
+        {% endif %}
+
+        {% if perms.personnel.view or user.is_superuser %}
+        <li class="mb-1">
+            <a href="{% url 'employee_list' %}" class="nav-link text-white px-3 py-2 rounded">
+                <i class="bi bi-people me-2"></i> Personal
+            </a>
+        </li>
+        {% endif %}
+
+        {% if perms.inventory.view or perms.certificates.view or user.is_superuser %}
+        <li class="mb-1">
+            <a href="{% url 'report_dashboard' %}" class="nav-link text-white px-3 py-2 rounded">
+                <i class="bi bi-file-bar-graph me-2"></i> Reportes
+            </a>
+        </li>
+        {% endif %}
+
+        {% if user.fk_rol.id == 1 or user.is_superuser %}
+        <li class="mb-1">
+            <button
+                class="btn btn-toggle d-inline-flex align-items-center rounded border-0 collapsed text-white w-100 px-3 py-2"
+                data-bs-toggle="collapse" data-bs-target="#access-control-collapse" aria-expanded="false">
+                <i class="bi bi-shield-lock me-2"></i> Control de Acceso
+            </button>
+            <div class="collapse" id="access-control-collapse">
+                <ul class="btn-toggle-nav list-unstyled fw-normal pb-1 ms-3 mt-2">
+                    <li class="mb-2">
+                        <a href="{% url 'authentication:user_list' %}"
+                           class="submenu-link d-block text-secondary text-decoration-none rounded px-3 py-2">
+                            <i class="bi bi-person-gear me-2"></i> Usuarios
+                        </a>
+                    </li>
+                    <li class="mb-2">
+                        <a href="{% url 'authentication:manage_roles' %}"
+                           class="submenu-link d-block text-secondary text-decoration-none rounded px-3 py-2">
+                            <i class="bi bi-shield-lock-fill me-2"></i> Administrar Roles
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </li>
+        {% endif %}
+    </ul>
+
+    <div class="mt-auto p-3 border-top border-secondary">
+        {% if user.is_authenticated %}
+        <div class="d-flex align-items-center text-white">
+            <div class="flex-shrink-0">
+                <i class="bi bi-person-circle fs-4"></i>
+            </div>
+            <div class="flex-grow-1 ms-3">
+                <div class="fw-bold">{{ user.username }}</div>
+                <small class="text-secondary">{{ user.fk_rol.name|default:"Sin Rol" }}</small>
+                <div class="mt-1">
+                    <a href="{% url 'password_change' %}" class="text-info x-small text-decoration-none" style="font-size: 0.75rem;">
+                        <i class="bi bi-key-fill"></i> Cambiar contraseña
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="mt-2">
+            <form action="{% url 'logout' %}" method="post">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger w-100">Cerrar Sesión</button>
+            </form>
+        </div>
+        {% else %}
+        <a href="{% url 'login' %}" class="btn btn-sm btn-primary w-100">Iniciar Sesión</a>
+        {% endif %}
+    </div>
+</nav>

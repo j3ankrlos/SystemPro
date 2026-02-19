@@ -1,0 +1,458 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% load static %}
+
+{% block title %}Generar Certificado - Granja System{% endblock %}
+
+{% block content %}
+<form method="post" enctype="multipart/form-data" class="needs-validation" novalidate>
+    {% csrf_token %}
+    
+    <!-- Main Header -->
+    <div class="row mb-3">
+        <div class="col-12">
+            <div class="bg-primary text-white text-center py-2 fw-bold text-uppercase rounded-top shadow-sm" style="background-color: #0d6efd !important;">
+                CERTIFICADO DE MUERTE
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Controls -->
+    {{ form.certificate_number.as_hidden }}
+    <div class="row mb-3 align-items-center">
+        <div class="col-md-6 d-flex align-items-center gap-2">
+            <label class="fw-bold text-info">Fecha</label>
+            <div style="max-width: 200px;">
+                {{ form.date_issued }}
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- LEFT COLUMN (Form Fields) -->
+        <div class="col-md-9">
+            
+            <!-- DATOS DEL VETERINARIO -->
+            <fieldset class="border border-info p-3 mb-3 rounded position-relative shadow-sm">
+                <legend class="float-none w-auto px-2 fs-6 fw-bold text-info position-absolute top-0 start-0 translate-middle-y bg-dark" style="background-color: #212529 !important;">
+                    DATOS DEL VETERINARIO
+                </legend>
+                <div class="row g-2 mt-2">
+                    <div class="col-md-2">
+                        <label class="small text-info">Cédula</label>
+                        {{ form.vet_cedula }}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="small text-info">Veterinario</label>
+                        {{ form.vet_name }}
+                    </div>
+                    <div class="col-md-2">
+                        <label class="small text-info">Cod. Colegio</label>
+                        {{ form.vet_college_code }}
+                    </div>
+                    <div class="col-md-2">
+                        <label class="small text-info">Cod. M.P.P.S.</label>
+                        {{ form.vet_mpps_code }}
+                    </div>
+                    <div class="col-md-2">
+                        <label class="small text-info">Área de Producción</label>
+                        {{ form.production_area }}
+                    </div>
+                </div>
+            </fieldset>
+
+            <!-- DATOS DEL SEMOVIENTE -->
+            <fieldset class="border border-info p-3 mb-3 rounded position-relative shadow-sm">
+                <legend class="float-none w-auto px-2 fs-6 fw-bold text-info position-absolute top-0 start-0 translate-middle-y bg-dark" style="background-color: #212529 !important;">
+                    DATOS DEL SEMOVIENTE
+                </legend>
+                
+                <!-- Row 1: ID to Corral -->
+                <div class="row g-2 mt-2 align-items-end">
+                    <div class="col-auto" style="width: 100px;">
+                        <label class="form-label text-info fw-bold small">ID</label>
+                        {{ form.animal_id }}
+                    </div>
+                    <div class="col-auto" style="width: 80px;">
+                        <label class="form-label text-info fw-bold small">Lote</label>
+                        {{ form.batch }}
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label text-info fw-bold small">Estatus</label>
+                        {{ form.state }}
+                    </div>
+                    <div class="col-md-2 d-none" id="gestation-container">
+                        <label class="form-label text-warning fw-bold small animate__animated animate__fadeIn">Largo Gestación</label>
+                        {{ form.gestation_length }}
+                    </div>
+                    <div class="col-md-1">
+                        <label class="form-label text-info fw-bold small">Peso (Kg)</label>
+                        {{ form.weight }}
+                    </div>
+                    <div class="col-md-1">
+                        <label class="form-label text-info fw-bold small">Sexo</label>
+                        {{ form.sex }}
+                    </div>
+                    <div class="col">
+                        <label class="form-label text-info fw-bold small">Nave</label>
+                        {{ form.location }}
+                    </div>
+                    <div class="col">
+                        <label class="form-label text-info fw-bold small">Sección</label>
+                        {{ form.section }}
+                    </div>
+                    <div class="col">
+                        <label class="form-label text-info fw-bold small">Corral</label>
+                        {{ form.corral }}
+                    </div>
+                </div>
+
+                <!-- Row 2: Death Details -->
+                <div class="row g-2 mt-3">
+                    <div class="col-md-3">
+                        <label class="form-label text-info fw-bold small">Tipo de Muerte</label>
+                        {{ form.death_type }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-info fw-bold small">Causa de Muerte</label>
+                        <div class="d-flex gap-2">
+                            <div class="flex-grow-1">
+                                {{ form.cause }}
+                            </div>
+                            <button type="button" class="btn btn-outline-info" 
+                                    title="Añadir nueva causa"
+                                    hx-get="{% url 'cause_create_partial' %}"
+                                    hx-target="#causeModalContent"
+                                    data-bs-toggle="modal" 
+                                    data-bs-target="#causeModal">
+                                <i class="bi bi-plus-lg"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label text-info fw-bold small">Sistema</label>
+                        {{ form.system_affected }}
+                    </div>
+                </div>
+
+                <!-- Row 3: Breed, Reported, Date -->
+                <div class="row g-2 mt-2">
+                    <div class="col-md-4">
+                        <label class="form-label text-info fw-bold small">Raza</label>
+                        {{ form.breed }}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label text-info fw-bold small">Reportado</label>
+                        {{ form.notification_status }}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label text-info fw-bold small">Fecha de Muerte</label>
+                        {{ form.death_date }}
+                    </div>
+                </div>
+
+                <!-- Evaluations -->
+                <div class="mt-3">
+                    <label class="small text-info">Evaluación Externa:</label>
+                    {{ form.external_eval }}
+                </div>
+                <div class="mt-2">
+                    <label class="small text-info">Evaluación Interna:</label>
+                    {{ form.internal_eval }}
+                </div>
+                <!-- Hidden fields or extras could go here -->
+                <div class="d-none">
+                     {{ form.species }}
+                     {{ form.supervisor }}
+                </div>
+            </fieldset>
+
+            <!-- Opciones -->
+            <fieldset class="border border-info p-3 mb-3 rounded position-relative shadow-sm">
+                <legend class="float-none w-auto px-2 fs-6 fw-bold text-info position-absolute top-0 start-0 translate-middle-y bg-dark" style="background-color: #212529 !important;">
+                    OPCIONES
+                </legend>
+                <div class="d-grid gap-2 text-center mt-2">
+                    <div class="row g-2">
+                        <div class="col-3">
+                            <button type="submit" class="btn btn-outline-primary w-100 p-2 hover-scale" title="Guardar">
+                                <i class="bi bi-floppy fs-2"></i>
+                            </button>
+                        </div>
+                        <div class="col-3">
+                            <button type="reset" class="btn btn-outline-warning w-100 p-2 hover-scale" title="Limpiar">
+                                <i class="bi bi-brush fs-2"></i>
+                            </button>
+                        </div>
+                        <div class="col-3">
+                            <a href="#" class="btn btn-outline-success w-100 p-2 hover-scale" title="Editar / Notas">
+                                <i class="bi bi-pencil-square fs-2"></i>
+                            </a>
+                        </div>
+                        <div class="col-3">
+                            <a href="{% url 'certificate_list' %}" class="btn btn-outline-danger w-100 p-2 hover-scale" title="Cancelar / Salir">
+                                <i class="bi bi-x-circle fs-2"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </fieldset>
+
+        </div>
+
+        <!-- RIGHT COLUMN (Options & Photos) -->
+        <div class="col-md-3 d-flex flex-column">
+            
+
+
+            <!-- Fotos Respaldo -->
+            <fieldset class="border border-info p-3 mb-3 rounded position-relative shadow-sm flex-grow-1">
+                <legend class="float-none w-auto px-2 fs-6 fw-bold text-info position-absolute top-0 start-0 translate-middle-y bg-dark" style="background-color: #212529 !important;">
+                    FOTOS RESPALDO
+                </legend>
+                
+                <div class="d-flex flex-column flex-grow-1 justify-content-evenly align-items-center mt-2">
+                    <div class="w-75">
+                        <label class="small text-info text-center w-100 d-block mb-1">Arete</label>
+                        <div class="ratio ratio-4x3 bg-secondary bg-opacity-10 border border-secondary mb-2 position-relative hover-highlight rounded overflow-hidden">
+                             <div class="d-flex align-items-center justify-content-center h-100 text-white-50">
+                                <i class="bi bi-camera fs-2"></i>
+                            </div>
+                            {{ form.photo_ear_tag }}
+                        </div>
+                    </div>
+
+                    <div class="w-75">
+                        <label class="small text-info text-center w-100 d-block mb-1">Tatuaje</label>
+                        <div class="ratio ratio-4x3 bg-secondary bg-opacity-10 border border-secondary mb-2 position-relative hover-highlight rounded overflow-hidden">
+                            <div class="d-flex align-items-center justify-content-center h-100 text-white-50">
+                                <i class="bi bi-camera fs-2"></i>
+                            </div>
+                            {{ form.photo_tattoo }}
+                        </div>
+                    </div>
+
+                    <div class="w-75">
+                        <label class="small text-info text-center w-100 d-block mb-1">Otra</label>
+                        <div class="ratio ratio-4x3 bg-secondary bg-opacity-10 border border-secondary mb-2 position-relative hover-highlight rounded overflow-hidden">
+                             <div class="d-flex align-items-center justify-content-center h-100 text-white-50">
+                                <i class="bi bi-camera fs-2"></i>
+                            </div>
+                            {{ form.photo_other }}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-3 form-check d-flex justify-content-center">
+                    {{ form.no_backup }}
+                    <label class="form-check-label text-white ms-2" for="{{ form.no_backup.id_for_label }}">
+                        Sin Respaldo
+                    </label>
+                </div>
+            </fieldset>
+
+        </div>
+    </div>
+</form>
+
+<style>
+    .ratio input[type="file"] {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+        z-index: 10;
+    }
+    .hover-highlight:hover {
+        border-color: #0dcaf0 !important; /* Info cyan */
+        background-color: rgba(13, 202, 240, 0.1) !important;
+    }
+    .hover-scale {
+        transition: transform 0.2s;
+    }
+    .hover-scale:hover {
+        transform: scale(1.05);
+    }
+    /* override bootstrap legend positioning limitation */
+    fieldset legend {
+        background-color: #212529; /* Match card/body bg */
+    }
+</style>
+<!-- Modal for New Cause -->
+<div class="modal fade" id="causeModal" tabindex="-1" aria-labelledby="causeModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark border-secondary shadow-lg" id="causeModalContent">
+            <!-- Content loaded via HTMX -->
+            <div class="modal-body text-center py-5">
+                <div class="spinner-border text-info" role="status">
+                    <span class="visually-hidden">Cargando...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Listen for causeCreated event from the modal
+        document.body.addEventListener('causeCreated', function(evt) {
+            const data = evt.detail;
+            const causeSelect = document.querySelector('.select-cause-dynamic');
+            const systemSelect = document.querySelector('.select-system-dynamic');
+
+            if (causeSelect && causeSelect.tomselect) {
+                // Add new option to Tom Select
+                causeSelect.tomselect.addOption({
+                    value: data.id,
+                    text: data.name
+                });
+                // Select it
+                causeSelect.tomselect.setValue(data.id);
+            }
+
+            if (systemSelect && systemSelect.tomselect) {
+                // Ensure system is selected
+                systemSelect.tomselect.setValue(data.system_id);
+            }
+
+            // Close the modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('causeModal'));
+            if (modal) modal.hide();
+            
+            Swal.fire({
+                title: '¡Causa Creada!',
+                text: `Se ha añadido "${data.name}" correctamente.`,
+                icon: 'success',
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 3000,
+                background: '#212529',
+                color: '#fff'
+            });
+        });
+
+        // Initialize searchable selects for specific fields
+        document.querySelectorAll('.select-searchable').forEach(select => {
+            new TomSelect(select, {
+                plugins: ['dropdown_input'],
+                create: false,
+                allowEmptyOption: true,
+                placeholder: 'Seleccionar...',
+            });
+        });
+
+        // Initialize Searchable Selects with dynamic creation
+        const dynamicCauseSelect = document.querySelector('.select-cause-dynamic');
+        const dynamicSystemSelect = document.querySelector('.select-system-dynamic');
+
+        if (dynamicCauseSelect) {
+            new TomSelect(dynamicCauseSelect, {
+                create: true,
+                placeholder: 'Buscar o escribir nueva causa...',
+                render: {
+                    option_create: function(data, escape) {
+                        return '<div class="create text-warning p-2 small"><i class="bi bi-plus-circle me-1"></i> Añadir causa nueva: <strong>' + escape(data.input) + '</strong></div>';
+                    }
+                }
+            });
+        }
+
+        if (dynamicSystemSelect) {
+            new TomSelect(dynamicSystemSelect, {
+                create: true,
+                placeholder: 'Buscar o escribir nuevo sistema...',
+                render: {
+                    option_create: function(data, escape) {
+                        return '<div class="create text-warning p-2 small"><i class="bi bi-plus-circle me-1"></i> Añadir sistema nuevo: <strong>' + escape(data.input) + '</strong></div>';
+                    }
+                }
+            });
+        }
+
+        // Initialize other searchable selects (if any)
+        document.querySelectorAll('.searchable-select').forEach(select => {
+            new TomSelect(select, {
+                plugins: ['dropdown_input'],
+                create: false,
+                allowEmptyOption: true,
+                maxOptions: 100,
+                placeholder: 'Buscar...',
+            });
+        });
+
+        const fileInputs = document.querySelectorAll('.ratio input[type="file"]');
+        const causeMap = {{ cause_system_map|safe }};
+        const causeField = document.getElementById('id_cause');
+        const systemField = document.getElementById('id_system_affected');
+
+        // Handle cause/system automation with Tom Select support
+        if (causeField && systemField) {
+            causeField.addEventListener('change', function() {
+                const causeId = this.value;
+                const systemId = causeMap[causeId];
+                if (systemId) {
+                    // Update system field
+                    systemField.value = systemId;
+                    
+                    // If systemField is a Tom Select, update its UI
+                    if (systemField.tomselect) {
+                        systemField.tomselect.setValue(systemId);
+                    }
+                }
+            });
+        }
+        
+        // Gestation field toggle logic
+        const stateField = document.getElementById('id_state');
+        const gestationContainer = document.getElementById('gestation-container');
+        
+        if (stateField && gestationContainer) {
+            const toggleGestation = () => {
+                // Using '1' as ID for GESTA based on database seeding
+                if (stateField.options[stateField.selectedIndex]?.text.includes('GESTA')) {
+                    gestationContainer.classList.remove('d-none');
+                } else {
+                    gestationContainer.classList.add('d-none');
+                }
+            };
+            
+            stateField.addEventListener('change', toggleGestation);
+            // Initial check
+            toggleGestation();
+        }
+
+        fileInputs.forEach(input => {
+            input.addEventListener('change', function(e) {
+                const file = this.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    const container = this.closest('.ratio');
+                    const placeholder = container.querySelector('.d-flex'); // The icon container
+                    
+                    reader.onload = function(e) {
+                        // Check if img already exists
+                        let img = container.querySelector('img.preview-img');
+                        if (!img) {
+                            img = document.createElement('img');
+                            img.classList.add('preview-img', 'w-100', 'h-100', 'object-fit-contain', 'position-absolute', 'top-0', 'start-0');
+                            img.style.zIndex = '5'; // Below input (10) but above background
+                            // Insert before the input to keep input on top (though z-index handles it)
+                            container.insertBefore(img, input);
+                        }
+                        img.src = e.target.result;
+                        
+                        // Hide placeholder icon
+                        if (placeholder) placeholder.classList.add('d-none');
+                    }
+                    reader.readAsDataURL(file);
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}
+

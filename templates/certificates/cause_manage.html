@@ -1,0 +1,236 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}Gestión de Causas de Muerte - Granja System{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="bg-primary text-white text-center py-2 fw-bold text-uppercase rounded shadow-sm">
+            MANTENIMIENTO DE CAUSAS DE MUERTE
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- List Column -->
+    <div class="col-md-7">
+        <div class="card bg-dark border-secondary shadow-lg h-100">
+            <div class="card-header border-secondary d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center gap-3 flex-grow-1">
+                    <h5 class="mb-0 text-info text-uppercase fw-bold small">Causas Existentes</h5>
+                    <div class="input-group input-group-sm" style="max-width: 300px;">
+                        <span class="input-group-text bg-dark border-secondary text-info">
+                            <i class="bi bi-search"></i>
+                        </span>
+                        <input type="text" id="tableSearch" class="form-control bg-dark text-white border-secondary" placeholder="Buscar causa o sistema...">
+                    </div>
+                </div>
+                <span class="badge bg-secondary" id="recordCount">{{ causes|length }} registros</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                    <table class="table table-dark table-hover mb-0" id="causeTable">
+                        <thead class="sticky-top bg-dark" style="z-index: 10;">
+                            <tr>
+                                <th class="text-info small px-3" style="width: 80px;">Línea</th>
+                                <th class="text-info small">Causa</th>
+                                <th class="text-info small">Sistema</th>
+                                <th class="text-info small text-center" style="width: 150px;">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="causeTableBody">
+                            {% for cause in causes %}
+                            <tr class="cause-row">
+                                <td class="px-3 border-secondary text-white-50 small row-number">{{ forloop.counter }}</td>
+                                <td class="border-secondary fw-bold text-primary small cause-name">{{ cause.name }}</td>
+                                <td class="border-secondary text-info small system-name">{{ cause.system.name }}</td>
+                                <td class="border-secondary text-center">
+                                    <div class="d-flex justify-content-center gap-2">
+                                        <button class="btn btn-outline-info btn-sm rounded-pill px-3" 
+                                                style="font-size: 0.7rem;"
+                                                hx-get="{% url 'cause_edit' cause.pk %}"
+                                                hx-target="#editModalContent"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#editModal">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <form method="post" action="{% url 'cause_delete' cause.pk %}" class="d-inline delete-form">
+                                            {% csrf_token %}
+                                            <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3 btn-delete" 
+                                                    style="font-size: 0.7rem;"
+                                                    data-name="{{ cause.name }}">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center py-4 text-white-50 italic">No hay causas registradas.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Form Column -->
+    <div class="col-md-5">
+        <div class="card bg-dark border-secondary shadow-lg">
+            <div class="card-header border-secondary">
+                <h5 class="mb-0 text-info text-uppercase fw-bold small">Nueva Causa</h5>
+            </div>
+            <div class="card-body">
+                <form method="post" class="needs-validation">
+                    {% csrf_token %}
+                    
+                    <div class="mb-4">
+                        <label class="form-label text-info fw-bold small">Nombre de la Causa</label>
+                        {{ form.name }}
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label text-info fw-bold small">Sistema Afectado</label>
+                        {{ form.system }}
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary flex-grow-1 py-2 fw-bold text-uppercase shadow-sm">
+                            <i class="bi bi-floppy me-2"></i> Guardar
+                        </button>
+                        <a href="{% url 'certificate_list' %}" class="btn btn-outline-secondary px-4 py-2">
+                            Salir
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Info Card -->
+        <div class="card bg-info bg-opacity-10 border-info border-opacity-25 mt-4">
+            <div class="card-body small text-info">
+                <i class="bi bi-info-circle-fill me-2"></i>
+                Las causas registradas aquí estarán disponibles inmediatamente en el formulario de creación de certificados.
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-dark border-secondary shadow-lg" id="editModalContent">
+            <!-- Content loaded via HTMX -->
+            <div class="modal-body text-center py-5">
+                <div class="spinner-border text-info" role="status">
+                    <span class="visually-hidden">Cargando...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Dynamic System Creation for Main Form
+        document.querySelectorAll('.select-system-dynamic').forEach(select => {
+            new TomSelect(select, {
+                create: true,
+                placeholder: 'Seleccionar o escribir nuevo sistema...',
+                render: {
+                    option_create: function(data, escape) {
+                        return '<div class="create text-warning p-2 small"><i class="bi bi-plus-circle me-1"></i> Añadir sistema nuevo: <strong>' + escape(data.input) + '</strong></div>';
+                    }
+                }
+            });
+        });
+
+        document.body.addEventListener('causeChanged', function(evt) {
+            // Success of edit - close modal and reload list
+            const modal = bootstrap.Modal.getInstance(document.getElementById('editModal'));
+            if (modal) modal.hide();
+            
+            // Reload page to see changes in list (or we could use htmx to just reload list)
+            window.location.reload();
+        });
+
+        // Smart Search Implementation
+        const searchInput = document.getElementById('tableSearch');
+        const rows = document.querySelectorAll('.cause-row');
+        const countBadge = document.getElementById('recordCount');
+
+        if (searchInput) {
+            searchInput.addEventListener('input', function() {
+                const query = this.value.toLowerCase().trim();
+                let visibleCount = 0;
+
+                rows.forEach(row => {
+                    const causeName = row.querySelector('.cause-name').textContent.toLowerCase();
+                    const systemName = row.querySelector('.system-name').textContent.toLowerCase();
+                    
+                    if (causeName.includes(query) || systemName.includes(query)) {
+                        row.style.display = '';
+                        visibleCount++;
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+
+                countBadge.textContent = visibleCount + ' registros';
+            });
+        }
+
+        // Delete Confirmation
+        document.querySelectorAll('.btn-delete').forEach(button => {
+            button.addEventListener('click', function() {
+                const causeName = this.getAttribute('data-name');
+                const form = this.closest('form');
+
+                Swal.fire({
+                    title: '¿Estás seguro?',
+                    text: `Vas a eliminar la causa: "${causeName}". Esta acción no se puede deshacer si no está vinculada a certificados.`,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#d33',
+                    cancelButtonColor: '#3085d6',
+                    confirmButtonText: 'Sí, eliminar',
+                    cancelButtonText: 'Cancelar',
+                    background: '#212529',
+                    color: '#fff'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        form.submit();
+                    }
+                });
+            });
+        });
+    });
+</script>
+
+<style>
+    /* Excel Scrollbar feeling */
+    ::-webkit-scrollbar {
+        width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+        background: #1a1d20; 
+    }
+    ::-webkit-scrollbar-thumb {
+        background: #3c4146; 
+        border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+        background: #4e545a; 
+    }
+
+    .table td, .table th {
+        vertical-align: middle;
+        padding-top: 0.75rem;
+        padding-bottom: 0.75rem;
+    }
+</style>
+{% endblock %}

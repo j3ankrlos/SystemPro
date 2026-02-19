@@ -1,0 +1,319 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if object %}Editar{% else %}Nuevo{% endif %} Trabajador - Granja System{% endblock %}
+
+{% block page_title %}Registro de Personal{% endblock %}
+
+{% block content %}
+<form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    
+    <div class="row">
+        <!-- Columna Izquierda: Datos Personales -->
+        <div class="col-lg-7">
+            <div class="card bg-dark border-secondary text-white mb-4">
+                <div class="card-header border-secondary bg-primary bg-opacity-10 py-3">
+                    <h5 class="mb-0 text-primary"><i class="bi bi-person-lines-fill me-2"></i>DATOS PERSONALES</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small text-secondary">Nombres</label>
+                            {{ form.first_name }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small text-secondary">Apellidos</label>
+                            {{ form.last_name }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small text-secondary">Cédula</label>
+                            {{ form.identification }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small text-secondary">Teléfono</label>
+                            {{ form.phone }}
+                        </div>
+                        
+                        <div class="col-md-4">
+                            <label class="form-label small text-secondary">Estado</label>
+                            {{ form.state }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small text-secondary">Municipio</label>
+                            {{ form.municipality }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small text-secondary">Parroquia</label>
+                            {{ form.parish }}
+                        </div>
+                        
+                        <div class="col-md-12">
+                            <label class="form-label small text-secondary">Dirección</label>
+                            {{ form.address }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Datos Laborales -->
+            <div class="card bg-dark border-secondary text-white mb-4">
+                <div class="card-header border-secondary bg-info bg-opacity-10 py-3">
+                    <h5 class="mb-0 text-info"><i class="bi bi-briefcase me-2"></i>DATOS LABORALES</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label small text-secondary">Fecha Ingreso</label>
+                            {{ form.date_joined }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small text-secondary">N° Ficha</label>
+                            {{ form.badge_number }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small text-secondary">Nómina</label>
+                            {{ form.payroll_type }}
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label class="form-label small text-secondary">Cargo</label>
+                            {{ form.position }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small text-secondary">Área Asignación</label>
+                            {{ form.assignment_area }}
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label text-secondary small text-uppercase fw-bold">Área Centro de Costo</label>
+                            {{ form.cost_center_area }}
+                        </div>
+                        
+                        <div class="col-md-4">
+                            <label class="form-label small text-secondary">Turno</label>
+                            {{ form.shift }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small text-secondary">Contrato</label>
+                            {{ form.contract_type }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small text-secondary">Estatus</label>
+                            {{ form.status }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Columna Derecha: Foto y Veterinario -->
+        <div class="col-lg-5">
+            <!-- Fotografía -->
+            <div class="card bg-dark border-secondary text-white mb-4 text-center">
+                <div class="card-header border-secondary py-3">
+                    <h5 class="mb-0"><i class="bi bi-camera me-2"></i>FOTOGRAFÍA</h5>
+                </div>
+                <div class="card-body py-4">
+                    <div class="mb-3">
+                        {% if object.photo %}
+                            <img id="photo-preview" src="{{ object.photo.url }}" class="img-thumbnail bg-secondary border-0 mb-3" style="width: 150px; height: 180px; object-fit: cover;">
+                        {% else %}
+                            <div id="photo-placeholder" class="mx-auto bg-secondary d-flex align-items-center justify-content-center rounded mb-3" style="width: 150px; height: 180px;">
+                                <i class="bi bi-person-fill" style="font-size: 5rem; color: #495057;"></i>
+                            </div>
+                            <img id="photo-preview" src="" class="img-thumbnail bg-secondary border-0 mb-3 d-none" style="width: 150px; height: 180px; object-fit: cover;">
+                        {% endif %}
+                    </div>
+                    {{ form.photo }}
+                </div>
+            </div>
+
+            <!-- Datos Veterinario -->
+            <div class="card bg-dark border-secondary text-white mb-4">
+                <div class="card-header border-secondary bg-warning bg-opacity-10 py-3">
+                    <h5 class="mb-0 text-warning"><i class="bi bi-activity me-2"></i>DATOS VETERINARIO</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small text-secondary">Cod. Colegio</label>
+                            {{ form.vet_college_code }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small text-secondary">Cod. M.P.P.S.</label>
+                            {{ form.vet_internal_code }}
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label small text-secondary">Estado</label>
+                            {{ form.vet_status }}
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label small text-secondary">Area de Producción</label>
+                            {{ form.vet_area }}
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label small text-secondary">Unidad</label>
+                            {{ form.vet_unit }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small text-secondary">Siglas</label>
+                            {{ form.vet_acronyms }}
+                        </div>
+                    </div>
+                </div>
+
+                <script id="units-acronyms" type="application/json">
+                    {
+                        {% for unit in production_units %}
+                            "{{ unit.id }}": "{{ unit.acronym }}"{% if not forloop.last %},{% endif %}
+                        {% endfor %}
+                    }
+                </script>
+            </div>
+            
+            <!-- Acciones -->
+            <div class="card bg-dark border-secondary text-white">
+                <div class="card-body d-grid gap-2 p-4">
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="bi bi-save me-2"></i> GUARDAR TRABAJADOR
+                    </button>
+                    <a href="{% url 'employee_list' %}" class="btn btn-outline-secondary">
+                        <i class="bi bi-x-circle me-2"></i> CANCELAR
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        console.log("Initializing Geography Logic (v3)...");
+        
+        const tsConfig = {
+            create: false,
+            sortField: { field: "text", order: "asc" },
+            allowEmptyOption: true,
+            onChange: function(value) {
+                if (!value) return;
+                console.log("Field changed:", this.input.id, "Value:", value);
+                htmx.trigger(this.input, 'change');
+            }
+        };
+
+        function initTS(selector, placeholder) {
+            const el = document.querySelector(selector);
+            if (el && !el.tomselect) {
+                const config = {...tsConfig, placeholder: placeholder || "Seleccione..."};
+                new TomSelect(el, config);
+            }
+        }
+
+        // Initial setup
+        initTS('#id_state', 'Seleccione un estado');
+        initTS('#id_municipality', 'Seleccione primero un estado');
+        initTS('#id_parish', 'Seleccione primero un municipio');
+        [
+            '#id_position', '#id_assignment_area', '#id_cost_center_area', 
+            '#id_payroll_type', '#id_shift', '#id_contract_type', '#id_status',
+            '#id_vet_unit', '#id_vet_status', '#id_vet_area'
+        ].forEach(s => initTS(s));
+
+        // Auto-populate Siglas
+        const acronymsMap = JSON.parse(document.getElementById('units-acronyms').textContent);
+        const unitSelect = document.querySelector('#id_vet_unit');
+        const acronymInput = document.querySelector('#id_vet_acronyms');
+
+        if (unitSelect && acronymInput) {
+            unitSelect.addEventListener('change', function() {
+                const unitId = this.value;
+                const acronym = acronymsMap[unitId] || '';
+                console.log("Setting acronym for unit:", unitId, "->", acronym);
+                acronymInput.value = acronym;
+            });
+        }
+
+        // Photo preview functionality
+        const photoInput = document.querySelector('#id_photo');
+        const photoPreview = document.querySelector('#photo-preview');
+        const photoPlaceholder = document.querySelector('#photo-placeholder');
+
+        if (photoInput) {
+            photoInput.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file && file.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    reader.onload = function(event) {
+                        photoPreview.src = event.target.result;
+                        photoPreview.classList.remove('d-none');
+                        if (photoPlaceholder) {
+                            photoPlaceholder.classList.add('d-none');
+                        }
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+
+        function updateUIState() {
+            ['#id_municipality', '#id_parish'].forEach(id => {
+                const el = document.querySelector(id);
+                if (el && el.tomselect) {
+                    // Enable only if there are options beyond the placeholder
+                    if (el.options.length > 1) {
+                        el.tomselect.enable();
+                    } else {
+                        el.tomselect.disable();
+                        el.tomselect.clear();
+                    }
+                }
+            });
+        }
+        
+        updateUIState();
+
+        // 1. Destroy BEFORE HTMX swaps the content
+        document.body.addEventListener('htmx:beforeSwap', function(evt) {
+            const target = evt.detail.target;
+            if (target.id === 'id_municipality' || target.id === 'id_parish') {
+                if (target.tomselect) {
+                    console.log("Destroying TomSelect before swap:", target.id);
+                    target.tomselect.destroy();
+                }
+            }
+        });
+
+        // 2. Re-initialize AFTER HTMX swaps the content
+        document.body.addEventListener('htmx:afterSwap', function(evt) {
+            const target = evt.detail.target;
+            console.log("HTMX Swapped:", target.id);
+            
+            if (target.id === 'id_municipality' || target.id === 'id_parish') {
+                const placeholder = target.id === 'id_municipality' ? 'Seleccione municipio' : 'Seleccione parroquia';
+                initTS('#' + target.id, placeholder);
+                
+                // Chain clearing: if municipality changed, reset parish
+                if (target.id === 'id_municipality') {
+                    const parish = document.querySelector('#id_parish');
+                    if (parish) {
+                        if (parish.tomselect) parish.tomselect.destroy();
+                        parish.innerHTML = '<option value="">Esperando municipio...</option>';
+                        initTS('#id_parish', 'Esperando municipio...');
+                    }
+                }
+                updateUIState();
+            }
+        });
+    });
+</script>
+<style>
+    .ts-control { background-color: #212529 !important; color: white !important; border-color: #495057 !important; border-radius: 0.375rem !important; }
+    .ts-dropdown { background-color: #212529 !important; color: white !important; border-color: #495057 !important; }
+    .ts-dropdown .active { background-color: #0d6efd !important; color: white !important; }
+    .ts-dropdown .option { color: #dee2e6 !important; }
+    .ts-control input { color: white !important; }
+    .ts-wrapper.single .ts-control { padding: 0.375rem 0.75rem !important; }
+</style>
+{% endblock %}
+{% endblock %}

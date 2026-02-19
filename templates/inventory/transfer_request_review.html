@@ -1,0 +1,200 @@
+{% extends 'base.html' %}
+{% load l10n %}
+
+{% block title %}Revisar Solicitud #{{ request.id }} - Granja System{% endblock %}
+
+{% block page_title %}Revisar Solicitud de Transferencia #{{ request.id }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card bg-dark border-secondary text-white">
+            <div class="card-header border-secondary">
+                <h5 class="mb-0">Detalles de la Solicitud</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="small text-secondary">Solicitante</label>
+                        <p class="mb-0 fw-bold">{{ request.requester.get_full_name|default:request.requester.username }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="small text-secondary">Fecha de Solicitud</label>
+                        <p class="mb-0">{{ request.created_at|date:"d/m/Y H:i" }}</p>
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-12">
+                        <label class="small text-secondary">Observaciones</label>
+                        <p class="mb-0">{{ request.observation|default:"Sin observaciones" }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card bg-dark border-secondary text-white mt-4">
+            <div class="card-header border-secondary">
+                <h5 class="mb-0">Productos Solicitados</h5>
+                <small class="text-warning">Puede modificar las cantidades antes de aprobar</small>
+            </div>
+            <div class="card-body p-0">
+                <form method="post" id="reviewForm">
+                    {% csrf_token %}
+                    <div class="table-responsive">
+                        <table class="table table-dark table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Código</th>
+                                    <th>Producto</th>
+                                    <th>UMB</th>
+                                    <th class="text-end">Stock A002</th>
+                                    <th class="text-end">Cant. Solicitada</th>
+                                    <th class="text-end">Cant. a Aprobar</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for detail in request.details.all %}
+                                {% with inv_a002=detail.product.inventorya002_set.first %}
+                                <tr>
+                                    <td>{{ detail.product.code }}</td>
+                                    <td>{{ detail.product.name }}</td>
+                                    <td>{{ detail.product.unit_measure }}</td>
+                                    <td class="text-end">
+                                        {% if inv_a002 %}
+                                            <span class="{% if inv_a002.stock < detail.quantity_requested %}text-danger{% else %}text-success{% endif %}">
+                                                {{ inv_a002.stock|floatformat:3 }}
+                                            </span>
+                                        {% else %}
+                                            <span class="text-danger">0</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end text-muted">{{ detail.quantity_requested|floatformat:3 }}</td>
+                                    <td class="text-end">
+                                        <input type="hidden" name="detail_id_{{ forloop.counter }}" value="{{ detail.id }}">
+                                        <input type="number" 
+                                               step="any" 
+                                               min="0" 
+                                               max="{% if inv_a002 %}{{ inv_a002.stock|unlocalize }}{% else %}0{% endif %}"
+                                               name="quantity_{{ forloop.counter }}" 
+                                               value="{{ detail.quantity_requested|unlocalize }}"
+                                               required
+                                               class="form-control form-control-sm bg-dark text-white border-secondary text-end quantity-input"
+                                               style="width: 120px; display: inline-block;">
+                                    </td>
+                                </tr>
+                                {% endwith %}
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <input type="hidden" name="total_details" value="{{ request.details.count }}">
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card bg-dark border-secondary text-white">
+            <div class="card-header border-secondary">
+                <h5 class="mb-0">Acciones</h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle me-2"></i>
+                    <small>Al aprobar, se transferirá automáticamente el stock de A002 a A006 según las cantidades indicadas.</small>
+                </div>
+
+                <div class="d-grid gap-2">
+                    <button type="button" class="btn btn-success" onclick="approveRequest()">
+                        <i class="bi bi-check-circle me-2"></i>Aprobar Solicitud
+                    </button>
+                    <button type="button" class="btn btn-danger" onclick="rejectRequest()">
+                        <i class="bi bi-x-circle me-2"></i>Rechazar Solicitud
+                    </button>
+                    <a href="{% url 'transfer_request_list' %}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-2"></i>Volver al Listado
+                    </a>
+                </div>
+
+                <hr class="border-secondary my-3">
+
+                <div class="d-grid gap-2">
+                    <a href="{% url 'transfer_request_print' request.id %}" target="_blank" class="btn btn-outline-info btn-sm">
+                        <i class="bi bi-printer me-2"></i>Imprimir
+                    </a>
+                    <a href="{% url 'transfer_request_excel' request.id %}" class="btn btn-outline-success btn-sm">
+                        <i class="bi bi-file-earmark-excel me-2"></i>Descargar Excel
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function approveRequest() {
+    Swal.fire({
+        title: '¿Confirmar Aprobación?',
+        text: "¿Está seguro de aprobar esta solicitud? Se transferirá el stock automáticamente.",
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#198754',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Sí, aprobar',
+        cancelButtonText: 'Cancelar',
+        background: '#212529',
+        color: '#fff'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            const form = document.getElementById('reviewForm');
+            form.action = '{% url "transfer_request_approve" request.id %}';
+            form.submit();
+        }
+    });
+}
+
+function rejectRequest() {
+    Swal.fire({
+        title: '¿Confirmar Rechazo?',
+        text: "¿Está seguro de rechazar esta solicitud?",
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#dc3545',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Sí, rechazar',
+        cancelButtonText: 'Cancelar',
+        background: '#212529',
+        color: '#fff'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            const form = document.getElementById('reviewForm');
+            form.action = '{% url "transfer_request_reject" request.id %}';
+            form.submit();
+        }
+    });
+}
+
+// Validate quantities don't exceed stock
+document.querySelectorAll('input[type="number"]').forEach(input => {
+    input.addEventListener('change', function() {
+        const max = parseFloat(this.max);
+        const value = parseFloat(this.value);
+        
+        if (value > max) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Cantidad excedida',
+                text: 'La cantidad no puede exceder el stock disponible en A002',
+                background: '#212529',
+                color: '#fff'
+            });
+            this.value = max;
+        }
+        
+        if (value < 0) {
+            this.value = 0;
+        }
+    });
+});
+</script>
+{% endblock %}

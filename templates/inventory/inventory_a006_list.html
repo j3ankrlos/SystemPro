@@ -1,0 +1,285 @@
+{% extends 'base.html' %}
+{% load l10n %}
+
+{% block title %}Inventario A006 - Granja System{% endblock %}
+
+{% block page_title %}Inventario Almacén A006 (Granja/Consumo){% endblock %}
+
+{% block content %}
+<div class="card bg-dark border-secondary text-white">
+    <div class="card-header border-secondary d-flex justify-content-between align-items-center">
+        <span>Listado de Productos - Almacén A006</span>
+        <div>
+            <a href="{% url 'inventory_a006_export' %}" class="btn btn-success btn-sm me-2">
+                <i class="bi bi-file-earmark-excel me-1"></i> Exportar Excel
+            </a>
+            <a href="{% url 'transfer_request_create' %}" class="btn btn-primary btn-sm">
+                <i class="bi bi-cart-plus me-1"></i> Solicitar a A002
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        <!-- Search and Filters -->
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">
+                <input type="text" id="searchInput" class="form-control bg-dark text-white border-secondary" 
+                       placeholder="Buscar por código, nombre...">
+            </div>
+            <div class="col-md-3">
+                <select id="categoryFilter" class="form-select bg-dark text-white border-secondary">
+                    <option value="">Todas las categorías</option>
+                    {% for category in categories %}
+                    <option value="{{ category }}">{{ category }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select id="statusFilter" class="form-select bg-dark text-white border-secondary">
+                    <option value="">Todos los estados</option>
+                    <option value="critical">Crítico (Stock ≤ Mínimo)</option>
+                    <option value="ok">OK (Stock > Mínimo)</option>
+                    <option value="zero">Sin Stock (0)</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button id="clearFilters" class="btn btn-outline-secondary w-100">
+                    <i class="bi bi-x-circle me-1"></i> Limpiar
+                </button>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-dark table-hover mb-0" id="inventoryTable">
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Producto</th>
+                        <th>UMB</th>
+                        <th>Categoría</th>
+                        <th class="text-end">Stock Actual</th>
+                        <th class="text-end" title="Umbral de alerta">Stock Mín. (Alerta)</th>
+                        <th class="text-end" title="Cantidad sugerida para pedidos">Cant. Solicitar</th>
+                        <th class="text-center">Estado</th>
+                        <th class="text-center">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in inventory_items %}
+                    <tr data-category="{{ item.product.category|default:'' }}" 
+                        data-stock="{{ item.stock }}" 
+                        data-min="{{ item.min_stock }}"
+                        data-status="{% if item.stock <= item.min_stock %}critical{% elif item.stock == 0 %}zero{% else %}ok{% endif %}">
+                        <td>{{ item.product.code }}</td>
+                        <td>{{ item.product.name }}</td>
+                        <td>{{ item.product.unit_measure }}</td>
+                        <td>{{ item.product.category|default:"-" }}</td>
+                        <td class="text-end">
+                            <span class="stock-display fw-bold {% if item.stock <= item.min_stock %}text-danger{% else %}text-success{% endif %}">
+                                {{ item.stock|floatformat:3 }}
+                            </span>
+                        </td>
+                        <td class="text-end text-muted">{{ item.min_stock|floatformat:3 }}</td>
+                        <td class="text-end">{{ item.request_quantity|floatformat:3 }}</td>
+                        <td class="text-center">
+                            {% if item.stock <= item.min_stock %}
+                                <span class="badge bg-danger">Crítico</span>
+                            {% else %}
+                                <span class="badge bg-success">OK</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            <button class="btn btn-sm btn-outline-info edit-stock" 
+                                    data-id="{{ item.id }}" 
+                                    data-name="{{ item.product.name }}"
+                                    data-stock="{{ item.stock|unlocalize }}"
+                                    data-min="{{ item.min_stock|unlocalize }}"
+                                    data-request="{{ item.request_quantity|unlocalize }}"
+                                    title="Configurar Alertas y Pedidos">
+                                <i class="bi bi-gear"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-4 text-muted">No hay productos registrados.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% if is_paginated %}
+    <div class="card-footer border-secondary">
+        <nav aria-label="Page navigation">
+            <ul class="pagination justify-content-center mb-0">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link bg-dark border-secondary text-white"
+                        href="?page={{ page_obj.previous_page_number }}">Anterior</a>
+                </li>
+                {% endif %}
+                <li class="page-item disabled">
+                    <span class="page-link bg-secondary border-secondary text-white">Pág {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+                </li>
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link bg-dark border-secondary text-white"
+                        href="?page={{ page_obj.next_page_number }}">Siguiente</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Edit Stock Modal -->
+<div class="modal fade" id="editStockModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content bg-dark text-white">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title">Configuración de Stock</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editStockForm">
+                    {% csrf_token %}
+                    <input type="hidden" id="itemId" name="item_id">
+                    <div class="mb-3">
+                        <label class="form-label text-white-50">Producto</label>
+                        <input type="text" class="form-control bg-dark text-info border-secondary fw-bold" 
+                               id="modalProductName" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label text-white-50">Stock Actual (Solo Lectura)</label>
+                        <input type="text" class="form-control bg-dark text-white border-secondary opacity-75" 
+                               id="newStock" name="new_stock" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Stock Mínimo (Alerta)</label>
+                        <input type="number" step="0.001" class="form-control bg-dark text-white border-secondary" 
+                               id="minStock" name="min_stock" placeholder="0.00">
+                        <small class="text-muted">Se generará una alerta cuando el stock baje de este valor.</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label font-weight-bold text-info">Cantidad a Solicitar (Sugerida)</label>
+                        <input type="number" step="0.001" class="form-control bg-dark text-white border-info" 
+                               id="requestQuantity" name="request_quantity" placeholder="0.00">
+                        <small class="text-info">Esta cantidad aparecerá automáticamente al crear una nueva solicitud.</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Motivo (opcional)</label>
+                        <textarea class="form-control bg-dark text-white border-secondary" 
+                                  id="reason" name="reason" rows="2"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer border-secondary">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="saveStock">Guardar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('searchInput');
+    const categoryFilter = document.getElementById('categoryFilter');
+    const statusFilter = document.getElementById('statusFilter');
+    const clearFilters = document.getElementById('clearFilters');
+    const table = document.querySelector('#inventoryTable tbody');
+    const rows = table.querySelectorAll('tr');
+
+    function filterTable() {
+        const searchTerm = searchInput.value.toLowerCase();
+        const selectedCategory = categoryFilter.value;
+        const selectedStatus = statusFilter.value;
+
+        rows.forEach(row => {
+            if (row.cells.length === 1) return; // Skip empty row
+
+            const text = Array.from(row.cells).slice(0, 4).map(cell => cell.textContent.toLowerCase()).join(' ');
+            const category = row.dataset.category || '';
+            const status = row.dataset.status || '';
+
+            let showRow = true;
+
+            // Search filter
+            if (searchTerm && !text.includes(searchTerm)) {
+                showRow = false;
+            }
+
+            // Category filter
+            if (selectedCategory && category !== selectedCategory) {
+                showRow = false;
+            }
+
+            // Status filter
+            if (selectedStatus && status !== selectedStatus) {
+                showRow = false;
+            }
+
+            row.style.display = showRow ? '' : 'none';
+        });
+    }
+
+    searchInput.addEventListener('keyup', filterTable);
+    categoryFilter.addEventListener('change', filterTable);
+    statusFilter.addEventListener('change', filterTable);
+
+    clearFilters.addEventListener('click', function() {
+        searchInput.value = '';
+        categoryFilter.value = '';
+        statusFilter.value = '';
+        filterTable();
+    });
+
+    // Edit stock functionality
+    const editStockModal = new bootstrap.Modal(document.getElementById('editStockModal'));
+    
+    document.querySelectorAll('.edit-stock').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const itemId = this.dataset.id;
+            const currentStock = this.dataset.current;
+            const minStock = this.dataset.min;
+            
+            document.getElementById('itemId').value = this.dataset.id;
+            document.getElementById('modalProductName').value = this.dataset.name;
+            document.getElementById('newStock').value = this.dataset.stock;
+            document.getElementById('minStock').value = this.dataset.min;
+            document.getElementById('requestQuantity').value = this.dataset.request || 0;
+            document.getElementById('reason').value = '';
+            
+            editStockModal.show();
+        });
+    });
+
+    document.getElementById('saveStock').addEventListener('click', function() {
+        const formData = new FormData(document.getElementById('editStockForm'));
+        
+        fetch('{% url "inventory_a006_update_stock" %}', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: 'Error al actualizar el stock',
+                    background: '#212529',
+                    color: '#fff'
+                });
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

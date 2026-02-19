@@ -1,0 +1,183 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - Granja System{% endblock %}
+
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    {% if perms.inventory.view or user.is_superuser %}
+    <div class="col-md-3">
+        <a href="{% url 'inventory_a002_list' %}" class="text-decoration-none">
+            <div class="card text-bg-primary h-100">
+                <div class="card-body">
+                    <h5 class="card-title">Inventario A002</h5>
+                    <p class="card-text display-6">{{ total_products_a002 }}</p>
+                    <small>Productos Totales</small>
+                </div>
+            </div>
+        </a>
+    </div>
+    {% endif %}
+    
+    {% if perms.inventory.view or user.is_superuser %}
+    <div class="col-md-3">
+        <a href="{% url 'inventory_a006_list' %}" class="text-decoration-none">
+            <div class="card text-bg-success h-100">
+                <div class="card-body">
+                    <h5 class="card-title">Inventario A006</h5>
+                    <p class="card-text display-6">{{ total_products_a006 }}</p>
+                    <small>Productos Totales</small>
+                </div>
+            </div>
+        </a>
+    </div>
+    {% endif %}
+
+    {% if perms.inventory.view or user.is_superuser %}
+    <div class="col-md-3">
+        <a href="{% url 'transfer_request_list' %}" class="text-decoration-none">
+            <div class="card text-bg-warning h-100">
+                <div class="card-body">
+                    <h5 class="card-title">Solicitudes Pendientes</h5>
+                    <p class="card-text display-6">{{ pending_requests }}</p>
+                    <small>Requieren Aprobación</small>
+                </div>
+            </div>
+        </a>
+    </div>
+    {% endif %}
+
+    {% if perms.inventory.view or user.is_superuser %}
+    <div class="col-md-3">
+        <a href="{% url 'inventory_a006_list' %}" class="text-decoration-none">
+            <div class="card text-bg-danger h-100">
+                <div class="card-body">
+                    <h5 class="card-title">Alertas Stock A006</h5>
+                    <p class="card-text display-6">{{ low_stock_a006 }}</p>
+                    <small>Productos Críticos</small>
+                </div>
+            </div>
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+{% if perms.personnel.view or user.is_superuser %}
+<div class="row g-4 mt-2">
+    <div class="col-md-3">
+        <a href="{% url 'employee_list' %}" class="text-decoration-none">
+            <div class="card text-bg-info h-100">
+                <div class="card-body">
+                    <h5 class="card-title">Personal Activo</h5>
+                    <p class="card-text display-6">{{ total_employees }}</p>
+                    <small>Empleados Registrados</small>
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+{% endif %}
+
+<div class="row g-4 mt-4">
+    <div class="col-md-8">
+        <div class="card border-secondary">
+            <div class="card-header bg-transparent border-secondary">
+                Actividad Reciente
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                {% for activity in recent_activities %}
+                    {% if activity.type == 'Solicitud' and perms.inventory.view or activity.type == 'Certificado' and perms.certificates.view or user.is_superuser %}
+                    <a href="{{ activity.url }}" class="list-group-item list-group-item-action bg-transparent text-white border-secondary py-3">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1 text-info">{{ activity.type }}</h6>
+                            <small class="text-muted">{{ activity.date|timesince }} atrás</small>
+                        </div>
+                        <p class="mb-1 small">{{ activity.desc }}</p>
+                    </a>
+                    {% endif %}
+                {% empty %}
+                    <div class="p-4 text-center">
+                        <i class="bi bi-clock-history display-4 text-muted d-block mb-3"></i>
+                        <p class="text-muted m-0">No hay actividad reciente registrada.</p>
+                    </div>
+                {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-secondary">
+            <div class="card-header bg-transparent border-secondary">
+                Accesos Directos
+            </div>
+            <div class="card-body d-grid gap-2">
+                {% if perms.inventory.manage or user.is_superuser %}
+                <a href="{% url 'transfer_request_create' %}" class="btn btn-outline-light text-start">
+                    <i class="bi bi-plus-circle me-2"></i> Nueva Solicitud
+                </a>
+                {% endif %}
+                {% if perms.certificates.manage or user.is_superuser %}
+                <a href="{% url 'certificate_create' %}" class="btn btn-outline-light text-start">
+                    <i class="bi bi-file-earmark-plus me-2"></i> Nuevo Certificado
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Dashboard card hover effects */
+.card {
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.4);
+}
+
+.card.text-bg-primary:hover {
+    box-shadow: 0 12px 24px rgba(13, 110, 253, 0.5);
+}
+
+.card.text-bg-success:hover {
+    box-shadow: 0 12px 24px rgba(25, 135, 84, 0.5);
+}
+
+.card.text-bg-warning:hover {
+    box-shadow: 0 12px 24px rgba(255, 193, 7, 0.5);
+}
+
+.card.text-bg-danger:hover {
+    box-shadow: 0 12px 24px rgba(220, 53, 69, 0.5);
+}
+
+.card.text-bg-info:hover {
+    box-shadow: 0 12px 24px rgba(13, 202, 240, 0.5);
+}
+
+/* Animate the numbers on hover */
+.card:hover .display-6 {
+    transform: scale(1.1);
+    transition: transform 0.3s ease;
+}
+
+.display-6 {
+    transition: transform 0.3s ease;
+}
+
+/* Add subtle glow effect */
+.card:hover {
+    filter: brightness(1.1);
+}
+
+/* Smooth transition for card body */
+.card-body {
+    transition: all 0.3s ease;
+}
+</style>
+{% endblock %}

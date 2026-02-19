@@ -1,0 +1,4 @@
+<option value="">{{ placeholder }}</option>
+{% for item in options %}
+    <option value="{{ item.pk }}">{{ item.name }}</option>
+{% endfor %}

@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+
+{% block title %}Personal - Granja System{% endblock %}
+
+{% block page_title %}Gestión de Personal{% endblock %}
+
+{% block content %}
+<div class="card bg-dark border-secondary text-white">
+    <div class="card-header border-secondary d-flex justify-content-between align-items-center">
+        <span>Listado de Empleados</span>
+        <div>
+            <button type="button" class="btn btn-outline-success btn-sm me-2" data-bs-toggle="modal" data-bs-target="#importModal">
+                <i class="bi bi-file-earmark-excel me-1"></i> Carga Masiva
+            </button>
+            <a href="{% url 'employee_create' %}" class="btn btn-primary btn-sm">
+                <i class="bi bi-person-plus me-1"></i> Nuevo Empleado
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="mb-3">
+            <input type="text" id="searchInput" class="form-control bg-dark text-white border-secondary" placeholder="Buscar por cédula, nombre, cargo, área...">
+        </div>
+        <div class="table-responsive">
+            <table class="table table-dark table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Cédula</th>
+                        <th>Nombre Completo</th>
+                        <th>Cargo</th>
+                        <th>Área Asignada</th>
+                        <th>Teléfono</th>
+                        <th>Estado</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for emp in employees %}
+                    <tr>
+                        <td>{{ emp.identification }}</td>
+                        <td>{{ emp.first_name }} {{ emp.last_name }}</td>
+                        <td>{{ emp.position|default:"-" }}</td>
+                        <td>{{ emp.assignment_area|default:"-" }}</td>
+                        <td>{{ emp.phone|default:"-" }}</td>
+                        <td>
+                            {% if emp.is_active %}
+                            <span class="badge bg-success">Activo</span>
+                            {% else %}
+                            <span class="badge bg-danger">Inactivo</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <a href="{% url 'employee_detail' emp.pk %}" class="btn btn-sm btn-outline-primary me-1"
+                                title="Ver Detalles">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a href="{% url 'employee_update' emp.pk %}" class="btn btn-sm btn-outline-info"
+                                title="Editar">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-4 text-muted">No hay empleados registrados.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% if is_paginated %}
+    <div class="card-footer border-secondary">
+        <nav aria-label="Page navigation">
+            <ul class="pagination justify-content-center mb-0">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link bg-dark border-secondary text-white"
+                        href="?page={{ page_obj.previous_page_number }}">Anterior</a>
+                </li>
+                {% endif %}
+                <li class="page-item disabled">
+                    <span class="page-link bg-secondary border-secondary text-white">Pág {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+                </li>
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link bg-dark border-secondary text-white"
+                        href="?page={{ page_obj.next_page_number }}">Siguiente</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Import Modal -->
+<div class="modal fade" id="importModal" tabindex="-1" aria-labelledby="importModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content bg-dark text-white border-secondary">
+            <form action="{% url 'employee_bulk_import' %}" method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title" id="importModalLabel">Carga Masiva de Personal</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-secondary mb-4">
+                        Suba un archivo Excel (.xlsx) con las columnas: <br>
+                        <strong>Nombres, Apellidos, Cedula</strong> (obligatorias) <br>
+                        Telefono, NumeroFicha, CentroCosto (opcionales)
+                    </p>
+                    <div class="mb-3">
+                        <label for="excel_file" class="form-label">Seleccionar Archivo</label>
+                        <input type="file" name="excel_file" class="form-control bg-dark text-white border-secondary" accept=".xlsx" required>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-upload me-1"></i> Procesar Carga
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('searchInput');
+    const table = document.querySelector('.table tbody');
+    const rows = table.querySelectorAll('tr');
+
+    searchInput.addEventListener('keyup', function() {
+        const searchTerm = this.value.toLowerCase().trim();
+        
+        rows.forEach(row => {
+            // Skip the "empty" row
+            if (row.cells.length === 1) return;
+            
+            const text = Array.from(row.cells).map(cell => cell.textContent.toLowerCase()).join(' ');
+            
+            if (text.includes(searchTerm)) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

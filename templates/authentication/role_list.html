@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block title %}Roles y Permisos - Granja System{% endblock %}
+
+{% block page_title %}Administración de Roles{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card bg-dark border-secondary shadow">
+            <div class="card-header border-secondary bg-primary bg-opacity-10 d-flex justify-content-between align-items-center py-3">
+                <h5 class="mb-0 text-primary">
+                    <i class="bi bi-shield-lock me-2"></i>ROLES DE SISTEMA
+                </h5>
+                <a href="{% url 'authentication:role_create' %}" class="btn btn-primary btn-sm px-3">
+                    <i class="bi bi-plus-lg me-2"></i>NUEVO ROL
+                </a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-dark table-hover mb-0 align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-4">ID</th>
+                                <th>Nombre del Rol</th>
+                                <th>Usuarios Asociados</th>
+                                <th class="text-end pe-4">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for role in roles %}
+                            <tr>
+                                <td class="ps-4 text-secondary">#{{ role.id }}</td>
+                                <td>
+                                    <span class="fw-bold text-white">{{ role.name }}</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary rounded-pill">
+                                        {{ role.users.count }} usuarios
+                                    </span>
+                                </td>
+                                <td class="text-end pe-4">
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="{% url 'authentication:role_update' role.pk %}" class="btn btn-outline-info" title="Editar">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <a href="{% url 'authentication:role_delete' role.pk %}" class="btn btn-outline-danger" title="Eliminar">
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center py-4 text-secondary">
+                                    No hay roles registrados en el sistema.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

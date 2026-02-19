@@ -1,0 +1,336 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}{% if object %}Editar Planilla{% else %}Nueva Planilla{% endif %} - Granja System{% endblock %}
+
+{% block page_title %}Registro de Consumo de Medicinas y Materiales{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12">
+        <form method="post" id="consumption-form">
+            {% csrf_token %}
+            <div class="card bg-dark border-secondary text-white shadow mb-4">
+                <div class="card-header border-secondary bg-dark d-flex justify-content-between align-items-center py-3">
+                    <h5 class="mb-0 fw-bold">Datos de la Planilla</h5>
+                    <span class="badge bg-info text-dark">A006 - Consumo Granja</span>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-3">
+                            <label class="form-label text-white-50 small fw-bold text-uppercase">{{ form.pic_number.label }}</label>
+                            {{ form.pic_number }}
+                            {% if form.pic_number.errors %}<div class="text-danger small">{{ form.pic_number.errors }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label text-white-50 small fw-bold text-uppercase">{{ form.date.label }}</label>
+                            {{ form.date }}
+                            {% if form.date.errors %}<div class="text-danger small">{{ form.date.errors }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-white-50 small fw-bold text-uppercase">N° Traspaso A006</label>
+                            {{ form.traspaso_reference }}
+                            {% if form.traspaso_reference.errors %}<div class="text-danger small">{{ form.traspaso_reference.errors }}</div>{% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card bg-dark border-secondary text-white shadow">
+                <div class="card-header border-secondary bg-dark d-flex justify-content-between align-items-center py-3">
+                    <h5 class="mb-0 fw-bold">Detalles del Consumo</h5>
+                    <button type="button" id="add-item" class="btn btn-sm btn-outline-info">
+                        <i class="bi bi-plus-lg"></i> Agregar Fila
+                    </button>
+                </div>
+                <div class="card-body">
+                    {{ details.management_form }}
+                    <!-- Header row for the "table" -->
+                    <div class="row g-2 mb-2 px-4 d-none d-md-flex text-white-50 small fw-bold text-center border-bottom border-secondary pb-2">
+                        <div class="col-md-2 text-start">Ubicación</div>
+                        <div class="col-md-5 text-start">Producto</div>
+                        <div class="col-md-1">Lote</div>
+                        <div class="col-md-1">Solic.</div>
+                        <div class="col-md-1">Retorno</div>
+                        <div class="col-md-1">Consumo</div>
+                        <div class="col-md-1"></div>
+                    </div>
+
+                    <div id="form-set">
+                        <template id="empty-row-template">
+                            <div class="detail-form-row mb-3 border-bottom border-secondary pb-3 position-relative">
+                                <div class="row-index-badge position-absolute start-0 ms-n4 d-flex align-items-center h-100">
+                                    <span class="badge rounded-circle bg-primary" style="margin-top: -10px;">__INDEX__</span>
+                                </div>
+                                {% with detail_form=details.empty_form %}
+                                {% for hidden in detail_form.hidden_fields %}{{ hidden }}{% endfor %}
+                                <div class="row g-2 align-items-center">
+                                    <div class="col-md-2">
+                                        {{ detail_form.location }}
+                                    </div>
+                                    <div class="col-md-5">
+                                        {{ detail_form.product }}
+                                    </div>
+                                    <div class="col-md-1">
+                                        {{ detail_form.batch }}
+                                    </div>
+                                    <div class="col-md-1">
+                                        {{ detail_form.quantity_solicited }}
+                                    </div>
+                                    <div class="col-md-1">
+                                        {{ detail_form.quantity_returned }}
+                                    </div>
+                                    <div class="col-md-1">
+                                        <input type="text" class="form-control bg-secondary text-white border-0 consumption-calc" readonly value="0.000">
+                                    </div>
+                                    <div class="col-md-1 d-flex justify-content-center align-items-center">
+                                        <div class="d-none">
+                                            {{ detail_form.DELETE }}
+                                        </div>
+                                        <button type="button" class="btn btn-link text-danger p-0 delete-row-btn" title="Eliminar fila">
+                                            <i class="bi bi-trash fs-5"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                {% endwith %}
+                            </div>
+                        </template>
+                        {% for detail_form in details %}
+                        <div class="detail-form-row mb-3 border-bottom border-secondary pb-3 position-relative">
+                            <div class="row-index-badge position-absolute start-0 ms-n4 d-flex align-items-center h-100">
+                                <span class="badge rounded-circle bg-primary" style="margin-top: -10px;">1</span>
+                            </div>
+                            {% for hidden in detail_form.hidden_fields %}{{ hidden }}{% endfor %}
+                            <div class="row g-2 align-items-center">
+                                <div class="col-md-2">
+                                    {{ detail_form.location }}
+                                </div>
+                                <div class="col-md-5">
+                                    {{ detail_form.product }}
+                                </div>
+                                <div class="col-md-1">
+                                    {{ detail_form.batch }}
+                                </div>
+                                <div class="col-md-1">
+                                    {{ detail_form.quantity_solicited }}
+                                </div>
+                                <div class="col-md-1">
+                                    {{ detail_form.quantity_returned }}
+                                </div>
+                                <div class="col-md-1">
+                                    <input type="text" class="form-control bg-secondary text-white border-0 consumption-calc" readonly value="0.000">
+                                </div>
+                                <div class="col-md-1 d-flex justify-content-center align-items-center">
+                                    {% if details.can_delete %}
+                                        <div class="d-none">
+                                            {{ detail_form.DELETE }}
+                                        </div>
+                                        <button type="button" class="btn btn-link text-danger p-0 delete-row-btn" title="Eliminar fila">
+                                            <i class="bi bi-trash fs-5"></i>
+                                        </button>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="mt-4 d-flex justify-content-end gap-2">
+                        <a href="{% url 'consumption_list' %}" class="btn btn-secondary">Cancelar</a>
+                        {% if object %}
+                            <a href="{% url 'consumption_export' object.pk %}" class="btn btn-outline-danger px-4">
+                                <i class="bi bi-file-earmark-pdf me-2"></i> Imprimir PDF
+                            </a>
+                        {% endif %}
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-save me-2"></i> Guardar Planilla
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const addItemBtn = document.getElementById('add-item');
+        const formSetDiv = document.getElementById('form-set');
+        const totalForms = document.getElementById('id_details-TOTAL_FORMS');
+        
+        // PIC Logic Inputs
+        const dateInput = document.getElementById('id_date');
+        const picNumberInput = document.getElementById('id_pic_number');
+        
+        const PIC_BASE_DATE = new Date(1971, 8, 27); // Month is 0-indexed (Sept = 8)
+
+        function updatePICFromDate() {
+            if (!dateInput.value) return;
+            const selectedDate = new Date(dateInput.value + 'T00:00:00');
+            const diffTime = Math.abs(selectedDate - PIC_BASE_DATE);
+            const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+            
+            const vuelta = Math.floor(diffDays / 1000);
+            const pic = diffDays % 1000;
+            
+            picNumberInput.value = `${vuelta}-${pic.toString().padStart(3, '0')}`;
+        }
+
+        function updateDateFromPIC() {
+            const val = picNumberInput.value.trim();
+            if (!val.includes('-')) return;
+            
+            const parts = val.split('-');
+            const vuelta = parseInt(parts[0]) || 0;
+            const pic = parseInt(parts[1]) || 0;
+            const totalDays = (vuelta * 1000) + pic;
+            
+            const targetDate = new Date(PIC_BASE_DATE);
+            targetDate.setDate(targetDate.getDate() + totalDays);
+            
+            const yyyy = targetDate.getFullYear();
+            const mm = (targetDate.getMonth() + 1).toString().padStart(2, '0');
+            const dd = targetDate.getDate().toString().padStart(2, '0');
+            
+            dateInput.value = `${yyyy}-${mm}-${dd}`;
+        }
+
+        dateInput.addEventListener('change', updatePICFromDate);
+        picNumberInput.addEventListener('input', function() {
+            let originalVal = this.value;
+            let numericVal = originalVal.replace(/[^\d]/g, '');
+
+            // Auto-format: 19866 -> 19-866
+            if (numericVal.length === 5 && !originalVal.includes('-')) {
+                this.value = numericVal.substring(0, 2) + '-' + numericVal.substring(2);
+            }
+
+            // Only trigger if format looks like VU-PIC (e.g. 19-866)
+            if (this.value.match(/^\d+-\d{1,3}$/)) {
+                updateDateFromPIC();
+            }
+        });
+
+        // Initial calculation
+        if (!dateInput.value) {
+            const today = new Date();
+            const yyyy = today.getFullYear();
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const dd = String(today.getDate()).padStart(2, '0');
+            dateInput.value = `${yyyy}-${mm}-${dd}`;
+        }
+        updatePICFromDate();
+
+        // Function to calculate consumption for a row
+        function updateConsumption(row) {
+            const sol = parseFloat(row.querySelector('[name*="quantity_solicited"]').value) || 0;
+            const ret = parseFloat(row.querySelector('[name*="quantity_returned"]').value) || 0;
+            const calc = row.querySelector('.consumption-calc');
+            calc.value = (sol - ret).toFixed(3);
+        }
+
+        // Attach listeners to a row
+        function attachListeners(row) {
+            const inputs = row.querySelectorAll('[name*="quantity_solicited"], [name*="quantity_returned"]');
+            inputs.forEach(input => {
+                input.addEventListener('input', () => updateConsumption(row));
+            });
+            updateConsumption(row);
+        }
+
+        // Function to re-index visual numbers (1, 2, 3...)
+        function reindexRows() {
+            let index = 1;
+            const rows = document.querySelectorAll('.detail-form-row');
+            console.log("Reindexing rows, total found:", rows.length);
+            rows.forEach(row => {
+                if (row.style.display !== 'none' && !row.closest('template')) {
+                    const badge = row.querySelector('.row-index-badge span');
+                    if (badge) {
+                        badge.textContent = index++;
+                    }
+                }
+            });
+        }
+
+        // Initialize existing rows
+        document.querySelectorAll('.detail-form-row').forEach(row => {
+            if (!row.closest('template')) {
+                attachListeners(row);
+            }
+        });
+        reindexRows();
+
+        // Delegate deletion
+        formSetDiv.addEventListener('click', function(e) {
+            const btn = e.target.closest('.delete-row-btn');
+            if (!btn) return;
+            
+            const row = btn.closest('.detail-form-row');
+            const deleteCheckbox = row.querySelector('[name*="DELETE"]');
+            const idField = row.querySelector('[name*="-id"]');
+            
+            if (idField && idField.value) {
+                // Existing row: check delete and hide
+                if (deleteCheckbox) deleteCheckbox.checked = true;
+                row.style.display = 'none';
+            } else {
+                // New row: remove DOM and decrement total forms
+                row.remove();
+                const currentTotal = parseInt(totalForms.value);
+                totalForms.value = currentTotal - 1;
+            }
+            reindexRows();
+        });
+
+        if (addItemBtn) {
+            addItemBtn.addEventListener('click', function (e) {
+                e.preventDefault();
+                let formCount = parseInt(totalForms.value);
+                
+                if (formCount >= 24) {
+                    Swal.fire({
+                        title: 'Límite alcanzado',
+                        text: 'No se pueden ingresar más de 24 líneas por planilla.',
+                        icon: 'warning',
+                        confirmButtonColor: '#0d6efd',
+                        background: '#212529',
+                        color: '#fff'
+                    });
+                    return;
+                }
+                
+                const template = document.getElementById('empty-row-template');
+                const content = template.innerHTML.replace(/__prefix__/g, formCount);
+                
+                const wrapper = document.createElement('div');
+                wrapper.innerHTML = content;
+                const newRow = wrapper.firstElementChild;
+                
+                formSetDiv.appendChild(newRow);
+                totalForms.value = formCount + 1;
+                
+                if (typeof initSearchableSelects === 'function') {
+                    initSearchableSelects(newRow);
+                }
+                attachListeners(newRow);
+                reindexRows();
+            });
+        }
+    });
+</script>
+
+<style>
+    .cursor-pointer { cursor: pointer; }
+    .bg-secondary { background-color: #343a40 !important; }
+    .row-index-badge { z-index: 10; width: 24px; }
+    .row-index-badge .badge { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; }
+    .detail-form-row { padding-left: 1.5rem; }
+    @media (max-width: 768px) {
+        .detail-form-row { padding-left: 0; }
+        .row-index-badge { position: static !important; margin-left: 0 !important; margin-bottom: 0.5rem; }
+    }
+</style>
+{% endblock %}

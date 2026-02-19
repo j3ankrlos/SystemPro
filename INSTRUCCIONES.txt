@@ -1,0 +1,22 @@
+INSTRUCCIONES PARA EL USO DEL SISTEMA (PORTABLE)
+==============================================
+
+Este sistema ha sido diseñado para funcionar en cualquier computadora con Windows sin necesidad de permisos de administrador.
+
+REQUISITOS PREVIOS:
+1. Tener instalado Python (Versión 3.10 o superior).
+   Si no lo tiene, descárguelo de: https://www.python.org/downloads/
+
+COMO USAR EL SISTEMA:
+1. Copie la carpeta completa del proyecto.
+2. En la otra computadora, haga doble clic en el archivo: "Iniciar_Sistema.bat" o el lanzador invisible.
+3. **IMPORTANTE**: La primera vez que lo use en una PC nueva, necesita tener **Internet** para que el sistema descargue los componentes necesarios automáticamente.
+4. El navegador se abrirá en: http://127.0.0.1:8000
+
+MANTENIMIENTO:
+- No cierre la ventana negra (terminal) mientras esté usando el sistema, ya que esta mantiene el servidor encendido.
+- Al terminar, simplemente cierre el navegador y presione Ctrl+C en la ventana negra o simplemente ciérrela.
+
+NOTAS TECNICAS:
+- No requiere permisos de Administrador para ejecutarse.
+- Los datos se guardan localmente en el archivo de base de datos incluido.

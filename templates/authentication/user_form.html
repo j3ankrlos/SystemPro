@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if object %}Editar{% else %}Nuevo{% endif %} Usuario - Granja System{% endblock %}
+
+{% block page_title %}Formulario de Usuario{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card bg-dark border-secondary shadow">
+            <div class="card-header border-secondary bg-primary bg-opacity-10 py-3">
+                <h5 class="mb-0 text-primary">
+                    <i class="bi bi-person-gear me-2"></i>
+                    {% if object %}CONFIGURACIÓN DE USUARIO{% else %}NUEVO REGISTRO DE USUARIO{% endif %}
+                </h5>
+            </div>
+            <div class="card-body p-4 text-white">
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="row g-3">
+                        <!-- 1. Empleado -->
+                        <div class="col-md-12">
+                            <label class="form-label small text-secondary">Seleccionar Personal</label>
+                            {{ form.fk_id_personal }}
+                            {% if form.fk_id_personal.errors %}
+                                <div class="text-danger small mt-1">{{ form.fk_id_personal.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <!-- 2. Nombre Corto -->
+                        <div class="col-md-6">
+                            <label class="form-label small text-info fw-bold">Nombre Corto</label>
+                            {{ form.nombre_corto }}
+                            {% if form.nombre_corto.errors %}
+                                <div class="text-danger small mt-1">{{ form.nombre_corto.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <!-- 3. Usuario -->
+                        <div class="col-md-6">
+                            <label class="form-label small text-secondary">Usuario</label>
+                            {{ form.username }}
+                            {% if form.username.errors %}
+                                <div class="text-danger small mt-1">{{ form.username.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <!-- 4. Rol & Estatus -->
+                        <div class="col-md-6">
+                            <label class="form-label small text-secondary">Rol de Sistema</label>
+                            {{ form.fk_rol }}
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label class="form-label small text-secondary">Estatus</label>
+                             <div class="form-check form-switch mt-2">
+                                {{ form.is_active }}
+                                <label class="form-check-label ms-2" for="id_is_active">Usuario Activo</label>
+                            </div>
+                        </div>
+
+                        <!-- Password Section -->
+                        <div class="col-md-6">
+                            <label class="form-label small text-secondary">{{ form.password.label }}</label>
+                            {{ form.password }}
+                            {% if form.password.errors %}
+                                <div class="text-danger small mt-1">{{ form.password.errors }}</div>
+                            {% endif %}
+                        </div>
+                        
+                        {% if form.password_confirm %}
+                        <div class="col-md-6">
+                            <label class="form-label small text-secondary">Confirmar Contraseña</label>
+                            {{ form.password_confirm }}
+                            {% if form.password_confirm.errors %}
+                                <div class="text-danger small mt-1">{{ form.password_confirm.errors }}</div>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="d-flex justify-content-between mt-5">
+                        <a href="{% url 'authentication:user_list' %}" class="btn btn-outline-secondary px-4">
+                            <i class="bi bi-arrow-left me-2"></i>VOLVER
+                        </a>
+                        <button type="submit" class="btn btn-primary px-5">
+                            <i class="bi bi-save me-2"></i>{% if object %}ACTUALIZAR{% else %}CREAR{% endif %} USUARIO
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    // Tom Select for personnel profile lookup
+    var personnelSelect = new TomSelect("#id_fk_id_personal", {
+        create: false,
+        sortField: {field: "text", order: "asc"},
+        placeholder: "Buscar por cédula o nombre...",
+        allowEmptyOption: true,
+        maxOptions: 1000,
+        onChange: function(value) {
+            if (value) {
+                fetch(`{% url 'authentication:get_employee_details' %}?employee_id=${value}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.valid) {
+                            const shortNameInput = document.getElementById('id_nombre_corto');
+                            if (shortNameInput) {
+                                shortNameInput.value = data.short_name;
+                            }
+                            
+                            const usernameInput = document.getElementById('id_username');
+                            if (usernameInput && !usernameInput.value) {
+                                usernameInput.value = data.username;
+                            }
+                        }
+                    })
+                    .catch(error => console.error('Error fetching employee details:', error));
+            }
+        }
+    });
+});
+</script>
+<style>
+    .ts-control { background-color: #212529 !important; color: white !important; border-color: #495057 !important; border-radius: 0.375rem !important; }
+    .ts-dropdown { background-color: #212529 !important; color: white !important; border-color: #495057 !important; }
+    .ts-dropdown .active { background-color: #0d6efd !important; color: white !important; }
+    .ts-dropdown .option { color: #dee2e6 !important; }
+    .ts-control input { color: white !important; }
+</style>
+{% endblock %}
+{% endblock %}

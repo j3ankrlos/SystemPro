@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ employee.first_name }} {{ employee.last_name }} - Granja System{% endblock %}
+
+{% block page_title %}Detalles del Trabajador{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Columna Izquierda -->
+    <div class="col-lg-8">
+        <!-- Datos Personales -->
+        <div class="card bg-dark border-secondary text-white mb-4">
+            <div class="card-header border-secondary bg-primary bg-opacity-10 py-3">
+                <h5 class="mb-0 text-primary"><i class="bi bi-person-lines-fill me-2"></i>DATOS PERSONALES</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="small text-secondary">Nombres</label>
+                        <p class="mb-0 fw-bold">{{ employee.first_name }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="small text-secondary">Apellidos</label>
+                        <p class="mb-0 fw-bold">{{ employee.last_name }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="small text-secondary">Cédula</label>
+                        <p class="mb-0 fw-bold">{{ employee.identification }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="small text-secondary">Teléfono</label>
+                        <p class="mb-0">{{ employee.phone|default:"No especificado" }}</p>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="small text-secondary">Estado</label>
+                        <p class="mb-0">{{ employee.state|default:"No especificado" }}</p>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="small text-secondary">Municipio</label>
+                        <p class="mb-0">{{ employee.municipality|default:"No especificado" }}</p>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="small text-secondary">Parroquia</label>
+                        <p class="mb-0">{{ employee.parish|default:"No especificado" }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="small text-secondary">Ciudad</label>
+                        <p class="mb-0">{{ employee.city|default:"No especificado" }}</p>
+                    </div>
+                    <div class="col-md-12">
+                        <label class="small text-secondary">Dirección</label>
+                        <p class="mb-0">{{ employee.address|default:"No especificada" }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Datos Administrativos -->
+        <div class="card bg-dark border-secondary text-white mb-4">
+            <div class="card-header border-secondary bg-success bg-opacity-10 py-3">
+                <h5 class="mb-0 text-success"><i class="bi bi-briefcase me-2"></i>DATOS ADMINISTRATIVOS</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="small text-secondary">Cargo</label>
+                        <p class="mb-0 fw-bold">{{ employee.position|default:"No asignado" }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="small text-secondary">Fecha de Ingreso</label>
+                        <p class="mb-0">{{ employee.date_joined|date:"d/m/Y"|default:"No especificada" }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="small text-secondary">Número de Ficha</label>
+                        <p class="mb-0">{{ employee.badge_number|default:"No asignado" }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="small text-secondary">Tipo de Nómina</label>
+                        <p class="mb-0">{{ employee.payroll_type|default:"No especificado" }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="small text-secondary">Área Centro Costo</label>
+                        <p class="mb-0">{{ employee.cost_center_area|default:"No asignada" }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="small text-secondary">Área de Asignación</label>
+                        <p class="mb-0">{{ employee.assignment_area|default:"No asignada" }}</p>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="small text-secondary">Turno</label>
+                        <p class="mb-0">{{ employee.shift|default:"No asignado" }}</p>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="small text-secondary">Tipo de Contrato</label>
+                        <p class="mb-0">{{ employee.contract_type|default:"No especificado" }}</p>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="small text-secondary">Estatus Actual</label>
+                        <p class="mb-0">
+                            {% if employee.is_active %}
+                                <span class="badge bg-success">Activo</span>
+                            {% else %}
+                                <span class="badge bg-danger">Inactivo</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Datos Veterinario -->
+        {% if employee.vet_college_code or employee.vet_internal_code or employee.vet_area or employee.vet_unit %}
+        <div class="card bg-dark border-secondary text-white mb-4">
+            <div class="card-header border-secondary bg-info bg-opacity-10 py-3">
+                <h5 class="mb-0 text-info"><i class="bi bi-heart-pulse me-2"></i>DATOS DE VETERINARIO</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="small text-secondary">Cod. Colegio</label>
+                        <p class="mb-0">{{ employee.vet_college_code|default:"No especificado" }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="small text-secondary">Cod. M.P.P.S.</label>
+                        <p class="mb-0">{{ employee.vet_internal_code|default:"No especificado" }}</p>
+                    </div>
+                    <div class="col-md-12">
+                        <label class="small text-secondary">Estado</label>
+                        <p class="mb-0">{{ employee.vet_status|default:"No especificado" }}</p>
+                    </div>
+                    <div class="col-md-12">
+                        <label class="small text-secondary">Area de Producción</label>
+                        <p class="mb-0">{{ employee.vet_area|default:"No especificada" }}</p>
+                    </div>
+                    <div class="col-md-8">
+                        <label class="small text-secondary">Unidad</label>
+                        <p class="mb-0">{{ employee.vet_unit|default:"No asignada" }}</p>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="small text-secondary">Siglas</label>
+                        <p class="mb-0 fw-bold">{{ employee.vet_acronyms|default:"-" }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Columna Derecha -->
+    <div class="col-lg-4">
+        <!-- Fotografía -->
+        <div class="card bg-dark border-secondary text-white mb-4 text-center">
+            <div class="card-header border-secondary py-3">
+                <h5 class="mb-0"><i class="bi bi-camera me-2"></i>FOTOGRAFÍA</h5>
+            </div>
+            <div class="card-body py-4">
+                {% if employee.photo %}
+                    <img src="{{ employee.photo.url }}" class="img-thumbnail bg-secondary border-0 mb-3" style="width: 200px; height: 240px; object-fit: cover;">
+                {% else %}
+                    <div class="mx-auto bg-secondary d-flex align-items-center justify-content-center rounded mb-3" style="width: 200px; height: 240px;">
+                        <i class="bi bi-person-fill" style="font-size: 6rem; color: #495057;"></i>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Acciones -->
+        <div class="card bg-dark border-secondary text-white">
+            <div class="card-body d-grid gap-2">
+                <a href="{% url 'employee_update' employee.pk %}" class="btn btn-primary">
+                    <i class="bi bi-pencil me-2"></i>EDITAR INFORMACIÓN
+                </a>
+                <a href="{% url 'employee_list' %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-2"></i>VOLVER AL LISTADO
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

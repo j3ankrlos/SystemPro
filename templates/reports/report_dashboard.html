@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block title %}Reportes - Granja System{% endblock %}
+
+{% block page_title %}Centro de Reportes{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-6">
+        <div class="card bg-dark border-secondary text-white mb-3">
+            <div class="card-header border-secondary">
+                <i class="bi bi-box-seam me-2"></i> Inventario
+            </div>
+            <div class="card-body">
+                <h5 class="card-title">Reporte General de Existencias</h5>
+                <p class="card-text">Descarga un archivo Excel con el stock actual de ambos almacenes (A002 y A006).</p>
+                <a href="{% url 'report_inventory_excel' %}" class="btn btn-success">
+                    <i class="bi bi-file-earmark-excel me-1"></i> Descargar Excel
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card bg-dark border-secondary text-white mb-3">
+            <div class="card-header border-secondary">
+                <i class="bi bi-people me-2"></i> Personal
+            </div>
+            <div class="card-body">
+                <h5 class="card-title">Listado de Personal</h5>
+                <p class="card-text">Próximamente: Reporte detallado de empleados y asistencia.</p>
+                <button class="btn btn-secondary" disabled>
+                    <i class="bi bi-file-earmark-pdf me-1"></i> Descargar PDF
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -34,6 +34,10 @@ class DeathCertificateForm(forms.ModelForm):
             choices=choices
         )
 
+        # These are handled in the view or have defaults, so we make them not required in form validation
+        self.fields['certificate_number'].required = False
+        self.fields['species'].required = False
+
     class Meta:
         model = DeathCertificate
         fields = [
@@ -47,7 +51,7 @@ class DeathCertificateForm(forms.ModelForm):
             'supervisor'
         ]
         widgets = {
-            'certificate_number': forms.TextInput(attrs={'class': 'form-control bg-dark text-white border-secondary'}),
+            'certificate_number': forms.TextInput(attrs={'class': 'form-control bg-dark text-white border-secondary', 'readonly': 'readonly'}),
             'date_issued': forms.DateInput(format='%Y-%m-%d', attrs={'class': 'form-control bg-dark text-white border-secondary', 'type': 'date'}),
             
             # Veterinarian
@@ -63,7 +67,10 @@ class DeathCertificateForm(forms.ModelForm):
             'state': forms.Select(attrs={'class': 'form-select bg-dark text-white border-secondary'}),
             'gestation_length': forms.NumberInput(attrs={'class': 'form-control bg-dark text-white border-secondary', 'placeholder': 'Días/Semanas'}),
             'weight': forms.NumberInput(attrs={'class': 'form-control bg-dark text-white border-secondary', 'step': '0.01'}),
-            'sex': forms.TextInput(attrs={'class': 'form-control bg-dark text-white border-secondary'}),
+            'sex': forms.Select(
+                choices=[('', '---------'), ('HEMBRA', 'HEMBRA'), ('MACHO', 'MACHO')],
+                attrs={'class': 'form-select bg-dark text-white border-secondary'}
+            ),
             'location': forms.Select(attrs={
                 'class': 'form-select bg-dark text-white border-secondary select-searchable',
                 'hx-get': reverse_lazy('ajax_get_sections'),
@@ -90,9 +97,9 @@ class DeathCertificateForm(forms.ModelForm):
             'medical_observations': forms.Textarea(attrs={'class': 'form-control bg-dark text-white border-secondary', 'rows': 3}),
             
             # Photos
-            'photo_ear_tag': forms.ClearableFileInput(attrs={'class': 'form-control bg-dark text-white border-secondary'}),
-            'photo_tattoo': forms.ClearableFileInput(attrs={'class': 'form-control bg-dark text-white border-secondary'}),
-            'photo_other': forms.ClearableFileInput(attrs={'class': 'form-control bg-dark text-white border-secondary'}),
+            'photo_ear_tag': forms.FileInput(attrs={'class': 'form-control bg-dark text-white border-secondary'}),
+            'photo_tattoo': forms.FileInput(attrs={'class': 'form-control bg-dark text-white border-secondary'}),
+            'photo_other': forms.FileInput(attrs={'class': 'form-control bg-dark text-white border-secondary'}),
             'no_backup': forms.CheckboxInput(attrs={'class': 'form-check-input bg-dark border-secondary'}),
 
             'supervisor': forms.Select(attrs={'class': 'form-select bg-dark text-white border-secondary'}),

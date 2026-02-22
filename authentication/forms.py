@@ -101,3 +101,40 @@ class RolePermissionsForm(forms.ModelForm):
             if display_module not in self.permissions_by_module:
                 self.permissions_by_module[display_module] = []
             self.permissions_by_module[display_module].append(perm)
+
+class UserProfileUpdateForm(forms.ModelForm):
+    """Form for users to update their own profile fields."""
+    class Meta:
+        model = CustomUser
+        fields = ('nombre_corto',)
+        widgets = {
+            'nombre_corto': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ej. Dr. Ramos'}),
+        }
+
+class EmployeeProfileUpdateForm(forms.ModelForm):
+    """Form for users to update their personal employee data."""
+    class Meta:
+        model = Employee
+        fields = ('first_name', 'last_name', 'phone', 'photo')
+        widgets = {
+            'first_name': forms.TextInput(attrs={'class': 'form-control'}),
+            'last_name': forms.TextInput(attrs={'class': 'form-control'}),
+            'phone': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ej. 0412-1234567'}),
+            'photo': forms.FileInput(attrs={'class': 'form-control'}),
+        }
+
+class VetProfileUpdateForm(forms.ModelForm):
+    """Additional form for veterinarians to update their professional credentials."""
+    class Meta:
+        model = Employee
+        fields = ('vet_college_code', 'vet_internal_code', 'vet_status')
+        labels = {
+            'vet_college_code': 'Cód. Colegio de Veterinarios',
+            'vet_internal_code': 'Cód. M.P.P.S.',
+            'vet_status': 'Estado',
+        }
+        widgets = {
+            'vet_college_code': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ej. CMV-12345'}),
+            'vet_internal_code': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ej. 00123'}),
+            'vet_status': forms.Select(attrs={'class': 'form-select'}),
+        }

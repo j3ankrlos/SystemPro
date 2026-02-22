@@ -3,7 +3,7 @@ from django.contrib import messages
 from django.views.generic import ListView, CreateView, UpdateView, DetailView
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.urls import reverse_lazy
-from django.db import transaction
+from django.db import models, transaction
 from django.contrib.auth.decorators import login_required, user_passes_test
 import pandas as pd
 from datetime import datetime
@@ -171,6 +171,24 @@ class EmployeeListView(LoginRequiredMixin, ListView):
     context_object_name = 'employees'
     paginate_by = 20
     ordering = ['last_name', 'first_name']
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        q = self.request.GET.get('q', '').strip()
+        if q:
+            qs = qs.filter(
+                models.Q(identification__icontains=q) |
+                models.Q(first_name__icontains=q) |
+                models.Q(last_name__icontains=q) |
+                models.Q(position__name__icontains=q) |
+                models.Q(assignment_area__name__icontains=q)
+            )
+        return qs
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx['search_query'] = self.request.GET.get('q', '')
+        return ctx
 
 class EmployeeDetailView(LoginRequiredMixin, DetailView):
     model = Employee

@@ -1,9 +1,10 @@
-from django.shortcuts import render, redirect
-from django.urls import reverse_lazy
-from django.views.generic import ListView, CreateView, UpdateView, DeleteView
+from django.shortcuts import render, redirect, get_object_or_404
+from django.urls import reverse_lazy, reverse
+from django.views.generic import ListView, CreateView, UpdateView, DeleteView, DetailView
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.contrib.auth.decorators import login_required
 from .models import CustomUser, Role
-from .forms import CustomUserCreationForm, CustomUserUpdateForm, RolePermissionsForm
+from .forms import CustomUserCreationForm, CustomUserUpdateForm, RolePermissionsForm, UserProfileUpdateForm, EmployeeProfileUpdateForm, VetProfileUpdateForm
 from django.contrib import messages
 from django.http import JsonResponse
 from personnel.models import Employee
@@ -133,3 +134,63 @@ def get_employee_details(request):
         })
     except Employee.DoesNotExist:
         return JsonResponse({'valid': False})
+
+
+# --- User Profile Views ---
+
+class ProfileDetailView(LoginRequiredMixin, DetailView):
+    """Allows users to view their own profile only."""
+    model = CustomUser
+    template_name = 'authentication/profile_detail.html'
+    context_object_name = 'profile_user'
+
+    def get_object(self):
+        # Always return the currently logged-in user
+        return self.request.user
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx['employee'] = getattr(self.request.user, 'fk_id_personal', None)
+        return ctx
+
+
+class ProfileUpdateView(LoginRequiredMixin, UpdateView):
+    """Allows users to edit their own profile only."""
+    model = CustomUser
+    form_class = UserProfileUpdateForm
+    template_name = 'authentication/profile_form.html'
+    success_url = reverse_lazy('authentication:profile')
+
+    def get_object(self):
+        # Always return the currently logged-in user — prevents editing others
+        return self.request.user
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        employee = self.request.user.fk_id_personal
+        is_vet = bool(self.request.user.fk_rol and 'Veterinario' in (self.request.user.fk_rol.name or ''))
+        if self.request.POST:
+            ctx['employee_form'] = EmployeeProfileUpdateForm(self.request.POST, self.request.FILES, instance=employee)
+            if is_vet and employee:
+                ctx['vet_form'] = VetProfileUpdateForm(self.request.POST, self.request.FILES, instance=employee)
+        else:
+            ctx['employee_form'] = EmployeeProfileUpdateForm(instance=employee)
+            if is_vet and employee:
+                ctx['vet_form'] = VetProfileUpdateForm(instance=employee)
+        ctx['is_vet'] = is_vet
+        return ctx
+
+    def form_valid(self, form):
+        ctx = self.get_context_data()
+        employee_form = ctx['employee_form']
+        vet_form = ctx.get('vet_form')
+
+        if employee_form.is_valid() and (vet_form is None or vet_form.is_valid()):
+            form.save()
+            employee_form.save()
+            if vet_form:
+                vet_form.save()
+            messages.success(self.request, "¡Tu perfil ha sido actualizado exitosamente! 🎉")
+            return redirect(self.success_url)
+        else:
+            return self.form_invalid(form)

@@ -94,9 +94,16 @@ class InventoryA006(models.Model):
         verbose_name_plural = _("Inventarios A006")
 
 
+def transfer_pdf_upload_path(instance, filename):
+    # Path: solicitudes/YYYY-MM-DD/Requester_Name/filename
+    date_str = instance.created_at.strftime('%Y-%m-%d') if instance.created_at else timezone.now().strftime('%Y-%m-%d')
+    user_folder = f"{instance.requester.get_full_name() or instance.requester.username}" if instance.requester else "SinSolicitante"
+    user_folder = "".join([c for c in user_folder if c.isalnum() or c in (' ', '_', '-')]).strip()
+    return f"solicitudes/{date_str}/{user_folder}/{filename}"
+
 class TransferRequest(models.Model):
     """
-    Request from A006 to A002.
+    Header for inventory transfer requests (A002 -> A006).
     """
     class Status(models.TextChoices):
         PENDING = "PENDING", _("Pendiente")
@@ -112,10 +119,24 @@ class TransferRequest(models.Model):
     
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING, verbose_name=_("Estado"))
     
-    # Optional: Planilla Number (based on existing logic or new sequence)
-    request_number = models.CharField(max_length=50, blank=True, null=True, unique=True, verbose_name=_("Número de Planilla"))
+    # Persistent PDF
+    pdf_file = models.FileField(upload_to=transfer_pdf_upload_path, blank=True, null=True, verbose_name=_("Archivo PDF"))
+
+    # Sequence number for daily reset (1, 2, 3...)
+    sequence_number = models.IntegerField(null=True, blank=True, verbose_name=_("N° Planilla"))
+    
+    # Optional: Legacy reference or extra info
+    request_number = models.CharField(max_length=50, blank=True, null=True, verbose_name=_("Referencia Externa"))
     
     observation = models.TextField(blank=True, null=True, verbose_name=_("Observaciones"))
+
+    def save(self, *args, **kwargs):
+        if not self.sequence_number:
+            from .utils.numbering import get_next_planilla_number
+            # For TransferRequest, we use created_at. Note: on first save, created_at is not set yet for auto_now_add.
+            # We'll use timezone.now().date() as fallback.
+            self.sequence_number = get_next_planilla_number(TransferRequest, date_field='created_at__date', number_field='sequence_number')
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"Solicitud #{self.id} - {self.get_status_display()}"
@@ -225,11 +246,20 @@ class ConsumptionRecord(models.Model):
     
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.OPEN, verbose_name=_("Estado"))
     
+    # Sequential number that resets daily (1, 2, 3...)
+    planilla_number = models.IntegerField(null=True, blank=True, verbose_name=_("N° Planilla"))
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    def save(self, *args, **kwargs):
+        if not self.planilla_number:
+            from .utils.numbering import get_next_planilla_number
+            self.planilla_number = get_next_planilla_number(ConsumptionRecord, date_field='date', number_field='planilla_number')
+        super().save(*args, **kwargs)
+
     def __str__(self):
-        return f"Planilla {self.id} - {self.date}"
+        return f"Planilla {self.planilla_number or self.id} - {self.date}"
 
     class Meta:
         verbose_name = _("Planilla de Consumo")

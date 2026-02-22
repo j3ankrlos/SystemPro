@@ -8,17 +8,35 @@
 <form method="post" enctype="multipart/form-data" class="needs-validation" novalidate>
     {% csrf_token %}
     
+    {# Django server-side errors rendered inline via JS below #}
+    {% if form.errors %}
+    <script>
+    // Django server-side field errors — injected inline once DOM is ready
+    window.__djangoErrors = {
+        {% for field, errors in form.errors.items %}
+        "{{ field }}": [{% for e in errors %}"{{ e|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}]{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    };
+    </script>
+    {% endif %}
+
     <!-- Main Header -->
     <div class="row mb-3">
         <div class="col-12">
             <div class="bg-primary text-white text-center py-2 fw-bold text-uppercase rounded-top shadow-sm" style="background-color: #0d6efd !important;">
-                CERTIFICADO DE MUERTE
+                {% if is_update %}
+                    EDITAR CERTIFICADO DE MUERTE #{{ form.instance.certificate_number }}
+                {% else %}
+                    GENERAR CERTIFICADO DE MUERTE
+                {% endif %}
             </div>
         </div>
     </div>
 
     <!-- Top Controls -->
-    {{ form.certificate_number.as_hidden }}
+    {% if not is_update %}
+        {{ form.certificate_number.as_hidden }}
+    {% endif %}
     <div class="row mb-3 align-items-center">
         <div class="col-md-6 d-flex align-items-center gap-2">
             <label class="fw-bold text-info">Fecha</label>
@@ -26,11 +44,16 @@
                 {{ form.date_issued }}
             </div>
         </div>
+        {% if is_update %}
+        <div class="col-md-6 text-end">
+            <h4 class="text-info fw-bold mb-0">N° CERTIFICADO: #{{ form.instance.certificate_number }}</h4>
+        </div>
+        {% endif %}
     </div>
 
     <div class="row">
         <!-- LEFT COLUMN (Form Fields) -->
-        <div class="col-md-9">
+        <div class="col-md-10">
             
             <!-- DATOS DEL VETERINARIO -->
             <fieldset class="border border-info p-3 mb-3 rounded position-relative shadow-sm">
@@ -68,40 +91,40 @@
                 </legend>
                 
                 <!-- Row 1: ID to Corral -->
-                <div class="row g-2 mt-2 align-items-end">
-                    <div class="col-auto" style="width: 100px;">
+                <div class="row g-2 mt-2 align-items-end flex-nowrap">
+                    <div class="col" style="min-width:90px; max-width:110px;">
                         <label class="form-label text-info fw-bold small">ID</label>
                         {{ form.animal_id }}
                     </div>
-                    <div class="col-auto" style="width: 80px;">
+                    <div class="col" style="min-width:70px; max-width:90px;">
                         <label class="form-label text-info fw-bold small">Lote</label>
                         {{ form.batch }}
                     </div>
-                    <div class="col-md-2">
+                    <div class="col" style="min-width:130px; max-width:170px;">
                         <label class="form-label text-info fw-bold small">Estatus</label>
                         {{ form.state }}
                     </div>
-                    <div class="col-md-2 d-none" id="gestation-container">
+                    <div class="col d-none" style="min-width:120px;" id="gestation-container">
                         <label class="form-label text-warning fw-bold small animate__animated animate__fadeIn">Largo Gestación</label>
                         {{ form.gestation_length }}
                     </div>
-                    <div class="col-md-1">
+                    <div class="col" style="min-width:80px; max-width:100px;">
                         <label class="form-label text-info fw-bold small">Peso (Kg)</label>
                         {{ form.weight }}
                     </div>
-                    <div class="col-md-1">
+                    <div class="col" style="min-width:100px; max-width:130px;">
                         <label class="form-label text-info fw-bold small">Sexo</label>
                         {{ form.sex }}
                     </div>
-                    <div class="col">
+                    <div class="col" style="min-width:130px;">
                         <label class="form-label text-info fw-bold small">Nave</label>
                         {{ form.location }}
                     </div>
-                    <div class="col">
+                    <div class="col" style="min-width:130px;">
                         <label class="form-label text-info fw-bold small">Sección</label>
                         {{ form.section }}
                     </div>
-                    <div class="col">
+                    <div class="col" style="min-width:90px; max-width:110px;">
                         <label class="form-label text-info fw-bold small">Corral</label>
                         {{ form.corral }}
                     </div>
@@ -167,55 +190,39 @@
                 </div>
             </fieldset>
 
-            <!-- Opciones -->
-            <fieldset class="border border-info p-3 mb-3 rounded position-relative shadow-sm">
-                <legend class="float-none w-auto px-2 fs-6 fw-bold text-info position-absolute top-0 start-0 translate-middle-y bg-dark" style="background-color: #212529 !important;">
-                    OPCIONES
-                </legend>
-                <div class="d-grid gap-2 text-center mt-2">
-                    <div class="row g-2">
-                        <div class="col-3">
-                            <button type="submit" class="btn btn-outline-primary w-100 p-2 hover-scale" title="Guardar">
-                                <i class="bi bi-floppy fs-2"></i>
-                            </button>
-                        </div>
-                        <div class="col-3">
-                            <button type="reset" class="btn btn-outline-warning w-100 p-2 hover-scale" title="Limpiar">
-                                <i class="bi bi-brush fs-2"></i>
-                            </button>
-                        </div>
-                        <div class="col-3">
-                            <a href="#" class="btn btn-outline-success w-100 p-2 hover-scale" title="Editar / Notas">
-                                <i class="bi bi-pencil-square fs-2"></i>
-                            </a>
-                        </div>
-                        <div class="col-3">
-                            <a href="{% url 'certificate_list' %}" class="btn btn-outline-danger w-100 p-2 hover-scale" title="Cancelar / Salir">
-                                <i class="bi bi-x-circle fs-2"></i>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </fieldset>
 
         </div>
 
         <!-- RIGHT COLUMN (Options & Photos) -->
-        <div class="col-md-3 d-flex flex-column">
+        <div class="col-md-2 d-flex flex-column">
             
-
+            <!-- Actions Panel -->
+            <div class="d-flex flex-column gap-2 mb-3">
+                <button type="submit" class="btn btn-primary w-100 fw-bold shadow-sm py-2">
+                    <i class="bi bi-check-circle-fill me-2"></i>Guardar Certificado
+                </button>
+                <button type="button" class="btn btn-outline-warning w-100 py-2" id="btn-custom-reset">
+                    <i class="bi bi-arrow-counterclockwise me-2"></i>Limpiar
+                </button>
+                <a href="{% url 'certificate_list' %}" class="btn btn-outline-danger w-100 py-2">
+                    <i class="bi bi-x-circle me-2"></i>Cancelar
+                </a>
+            </div>
 
             <!-- Fotos Respaldo -->
-            <fieldset class="border border-info p-3 mb-3 rounded position-relative shadow-sm flex-grow-1">
+            <fieldset class="border border-info p-3 rounded position-relative shadow-sm">
                 <legend class="float-none w-auto px-2 fs-6 fw-bold text-info position-absolute top-0 start-0 translate-middle-y bg-dark" style="background-color: #212529 !important;">
                     FOTOS RESPALDO
                 </legend>
                 
-                <div class="d-flex flex-column flex-grow-1 justify-content-evenly align-items-center mt-2">
+                <div class="d-flex flex-column justify-content-evenly align-items-center mt-2">
                     <div class="w-75">
                         <label class="small text-info text-center w-100 d-block mb-1">Arete</label>
                         <div class="ratio ratio-4x3 bg-secondary bg-opacity-10 border border-secondary mb-2 position-relative hover-highlight rounded overflow-hidden">
-                             <div class="d-flex align-items-center justify-content-center h-100 text-white-50">
+                            {% if form.instance.photo_ear_tag %}
+                                <img src="{{ form.instance.photo_ear_tag.url }}" class="preview-img w-100 h-100 object-fit-contain position-absolute top-0 start-0" style="z-index: 5;">
+                            {% endif %}
+                            <div class="d-flex align-items-center justify-content-center h-100 text-white-50 {% if form.instance.photo_ear_tag %}d-none{% endif %}">
                                 <i class="bi bi-camera fs-2"></i>
                             </div>
                             {{ form.photo_ear_tag }}
@@ -225,7 +232,10 @@
                     <div class="w-75">
                         <label class="small text-info text-center w-100 d-block mb-1">Tatuaje</label>
                         <div class="ratio ratio-4x3 bg-secondary bg-opacity-10 border border-secondary mb-2 position-relative hover-highlight rounded overflow-hidden">
-                            <div class="d-flex align-items-center justify-content-center h-100 text-white-50">
+                            {% if form.instance.photo_tattoo %}
+                                <img src="{{ form.instance.photo_tattoo.url }}" class="preview-img w-100 h-100 object-fit-contain position-absolute top-0 start-0" style="z-index: 5;">
+                            {% endif %}
+                            <div class="d-flex align-items-center justify-content-center h-100 text-white-50 {% if form.instance.photo_tattoo %}d-none{% endif %}">
                                 <i class="bi bi-camera fs-2"></i>
                             </div>
                             {{ form.photo_tattoo }}
@@ -235,7 +245,10 @@
                     <div class="w-75">
                         <label class="small text-info text-center w-100 d-block mb-1">Otra</label>
                         <div class="ratio ratio-4x3 bg-secondary bg-opacity-10 border border-secondary mb-2 position-relative hover-highlight rounded overflow-hidden">
-                             <div class="d-flex align-items-center justify-content-center h-100 text-white-50">
+                            {% if form.instance.photo_other %}
+                                <img src="{{ form.instance.photo_other.url }}" class="preview-img w-100 h-100 object-fit-contain position-absolute top-0 start-0" style="z-index: 5;">
+                            {% endif %}
+                            <div class="d-flex align-items-center justify-content-center h-100 text-white-50 {% if form.instance.photo_other %}d-none{% endif %}">
                                 <i class="bi bi-camera fs-2"></i>
                             </div>
                             {{ form.photo_other }}
@@ -243,11 +256,8 @@
                     </div>
                 </div>
 
-                <div class="mt-3 form-check d-flex justify-content-center">
+                <div class="d-none">
                     {{ form.no_backup }}
-                    <label class="form-check-label text-white ms-2" for="{{ form.no_backup.id_for_label }}">
-                        Sin Respaldo
-                    </label>
                 </div>
             </fieldset>
 
@@ -452,6 +462,145 @@
                 }
             });
         });
+        
+        // Custom Reset Logic
+        const btnReset = document.getElementById('btn-custom-reset');
+        if (btnReset) {
+            btnReset.addEventListener('click', function() {
+                // Fields to clear (Animal and Evaluation data)
+                const fieldsToClear = [
+                    'animal_id', 'batch', 'state', 'gestation_length', 
+                    'weight', 'sex', 'location', 'section', 'corral',
+                    'identification_number', 'age', 'death_type', 'cause', 
+                    'system_affected', 'breed', 'notification_status',
+                    'external_eval', 'internal_eval', 'medical_observations',
+                    'photo_ear_tag', 'photo_tattoo', 'photo_other'
+                ];
+                
+                fieldsToClear.forEach(fieldName => {
+                    const field = document.getElementById('id_' + fieldName);
+                    if (field) {
+                        if (field.type === 'file') {
+                            field.value = '';
+                        } else if (field.tagName === 'SELECT') {
+                            field.selectedIndex = 0;
+                            if (field.tomselect) {
+                                field.tomselect.clear();
+                            }
+                        } else {
+                            field.value = '';
+                        }
+                    }
+                });
+
+                // Clear photo previews
+                document.querySelectorAll('.preview-img').forEach(img => img.remove());
+                document.querySelectorAll('.ratio .d-none').forEach(placeholder => placeholder.classList.remove('d-none'));
+
+                Swal.fire({
+                    title: 'Formulario Limpiado',
+                    text: 'Se han borrado los datos del semoviente e imágenes. Los datos del veterinario se mantienen.',
+                    icon: 'info',
+                    toast: true,
+                    position: 'top-end',
+                    showConfirmButton: false,
+                    timer: 3000,
+                    background: '#212529',
+                    color: '#fff'
+                });
+            });
+        }
+        // ══════════════════════════════════════════════════════════════════════
+        // INLINE FIELD VALIDATION — show/hide error messages per field
+        // ══════════════════════════════════════════════════════════════════════
+
+        // Fields that are required (must not be blank on submit)
+        const REQUIRED_FIELDS = [
+            { id: 'id_animal_id',   label: 'ID del Animal' },
+            { id: 'id_cause',       label: 'Causa de Muerte' },
+        ];
+
+        // CSS classes applied when a field is invalid
+        const INVALID_BORDER  = 'border-danger';
+        const INVALID_BG      = 'bg-danger';
+        const INVALID_BG_OP   = 'bg-opacity-10';
+        const ORIGINAL_BORDER = 'border-secondary';
+
+        /** Mark a field as invalid, inserting an error message below it. */
+        function markInvalid(field, message) {
+            field.classList.add(INVALID_BORDER, INVALID_BG, INVALID_BG_OP);
+            field.classList.remove(ORIGINAL_BORDER);
+
+            // Avoid duplicate messages
+            let msg = field.parentElement.querySelector('.field-error-msg');
+            if (!msg) {
+                msg = document.createElement('div');
+                msg.className = 'field-error-msg text-danger small mt-1 d-flex align-items-center gap-1';
+                msg.innerHTML = '<i class="bi bi-exclamation-circle-fill"></i> ' + message;
+                field.parentElement.appendChild(msg);
+            } else {
+                msg.innerHTML = '<i class="bi bi-exclamation-circle-fill"></i> ' + message;
+            }
+        }
+
+        /** Clear invalid state from a field. */
+        function clearInvalid(field) {
+            field.classList.remove(INVALID_BORDER, INVALID_BG, INVALID_BG_OP);
+            field.classList.add(ORIGINAL_BORDER);
+            const msg = field.parentElement.querySelector('.field-error-msg');
+            if (msg) msg.remove();
+        }
+
+        /** Attach a live listener that clears the error as soon as user interacts. */
+        function attachClearListener(field) {
+            const events = field.tagName === 'SELECT' ? ['change'] : ['input', 'change'];
+            events.forEach(evt => {
+                field.addEventListener(evt, function onClear() {
+                    clearInvalid(field);
+                }, { once: false });
+            });
+        }
+
+        // ── Client-side pre-submit validation ────────────────────────────────
+        const certForm = document.querySelector('form.needs-validation');
+        if (certForm) {
+            certForm.addEventListener('submit', function(e) {
+                let hasErrors = false;
+
+                REQUIRED_FIELDS.forEach(({ id, label }) => {
+                    const field = document.getElementById(id);
+                    if (!field) return;
+
+                    const val = field.value ? field.value.trim() : '';
+                    if (!val) {
+                        e.preventDefault();
+                        markInvalid(field, `El campo "${label}" es obligatorio.`);
+                        attachClearListener(field);
+                        hasErrors = true;
+                    }
+                });
+
+                if (hasErrors) {
+                    // Scroll to first error
+                    const firstErr = document.querySelector('.field-error-msg');
+                    if (firstErr) firstErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            });
+        }
+
+        // ── Inject Django server-side errors inline ───────────────────────────
+        if (window.__djangoErrors) {
+            Object.entries(window.__djangoErrors).forEach(([fieldName, messages]) => {
+                const field = document.getElementById('id_' + fieldName);
+                if (!field) return;
+                markInvalid(field, messages[0]);
+                attachClearListener(field);
+            });
+            // Scroll to first server-side error
+            const firstServerErr = document.querySelector('.field-error-msg');
+            if (firstServerErr) firstServerErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
     });
 </script>
 {% endblock %}

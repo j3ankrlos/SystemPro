@@ -1,0 +1,152 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Mi Perfil - {{ request.user.username }}{% endblock %}
+{% block page_title %}Mi Perfil{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+
+    <!-- Profile Card -->
+    <div class="col-md-4">
+        <div class="card bg-dark border-secondary text-white shadow">
+            <div class="card-body text-center py-5">
+                <!-- Avatar -->
+                {% if employee and employee.photo %}
+                    <img src="{{ employee.photo.url }}" alt="Foto de perfil" class="rounded-circle mb-3 border border-3 border-info" style="width: 110px; height: 110px; object-fit: cover;">
+                {% else %}
+                    <div class="d-inline-flex align-items-center justify-content-center bg-secondary rounded-circle mb-3 border border-3 border-secondary" style="width: 110px; height: 110px;">
+                        <i class="bi bi-person-fill text-white" style="font-size: 3.5rem;"></i>
+                    </div>
+                {% endif %}
+
+                <!-- Name -->
+                <h5 class="fw-bold mb-0">
+                    {% if employee %}{{ employee.first_name }} {{ employee.last_name }}{% else %}{{ profile_user.username }}{% endif %}
+                </h5>
+                <small class="text-info">{{ profile_user.fk_rol.name|default:"Sin Rol" }}</small>
+
+                {% if employee and employee.identification %}
+                <p class="text-muted mt-2 mb-0 small">C.I: {{ employee.identification }}</p>
+                {% endif %}
+
+                <hr class="border-secondary">
+
+                <!-- Action Buttons -->
+                <a href="{% url 'authentication:profile_edit' %}" class="btn btn-outline-info w-100 py-2 mb-2">
+                    <i class="bi bi-pencil-square me-2"></i> Editar Perfil
+                </a>
+                <a href="{% url 'password_change' %}" class="btn btn-outline-secondary w-100 py-2">
+                    <i class="bi bi-key-fill me-2"></i> Cambiar Contraseña
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Info Cards -->
+    <div class="col-md-8">
+        <!-- Account Info -->
+        <div class="card bg-dark border-secondary text-white shadow mb-4">
+            <div class="card-header border-secondary bg-black d-flex align-items-center">
+                <i class="bi bi-person-badge me-2 text-info"></i>
+                <span class="fw-bold">Información de Cuenta</span>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <label class="text-muted small">Usuario</label>
+                        <div class="fw-bold">{{ profile_user.username }}</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="text-muted small">Nombre Corto</label>
+                        <div class="fw-bold">{{ profile_user.nombre_corto|default:"—" }}</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="text-muted small">Rol</label>
+                        <div>
+                            <span class="badge bg-info text-dark">{{ profile_user.fk_rol.name|default:"Sin Rol" }}</span>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="text-muted small">Fecha de Registro</label>
+                        <div class="fw-bold">{{ profile_user.fecha_registro|date:"d/m/Y" }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Employee Personal Info -->
+        {% if employee %}
+        <div class="card bg-dark border-secondary text-white shadow mb-4">
+            <div class="card-header border-secondary bg-black d-flex align-items-center">
+                <i class="bi bi-person-lines-fill me-2 text-info"></i>
+                <span class="fw-bold">Datos Personales</span>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <label class="text-muted small">Nombres</label>
+                        <div class="fw-bold">{{ employee.first_name }}</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="text-muted small">Apellidos</label>
+                        <div class="fw-bold">{{ employee.last_name }}</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="text-muted small">Cédula</label>
+                        <div class="fw-bold">{{ employee.identification }}</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="text-muted small">Teléfono</label>
+                        <div class="fw-bold">{{ employee.phone|default:"—" }}</div>
+                    </div>
+                    {% if employee.position %}
+                    <div class="col-sm-6">
+                        <label class="text-muted small">Cargo</label>
+                        <div class="fw-bold">{{ employee.position.name }}</div>
+                    </div>
+                    {% endif %}
+                    {% if employee.assignment_area %}
+                    <div class="col-sm-6">
+                        <label class="text-muted small">Área</label>
+                        <div class="fw-bold">{{ employee.assignment_area.name }}</div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Veterinarian Information -->
+        {% if employee.vet_college_code or employee.vet_internal_code %}
+        <div class="card bg-dark border-secondary text-white shadow">
+            <div class="card-header border-secondary bg-black d-flex align-items-center">
+                <i class="bi bi-clipboard2-pulse me-2 text-info"></i>
+                <span class="fw-bold">Datos Veterinarios</span>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    {% if employee.vet_internal_code %}
+                    <div class="col-sm-6">
+                        <label class="text-muted small">Cód. M.P.P.S.</label>
+                        <div class="fw-bold">{{ employee.vet_internal_code }}</div>
+                    </div>
+                    {% endif %}
+                    {% if employee.vet_college_code %}
+                    <div class="col-sm-6">
+                        <label class="text-muted small">Cód. Colegio</label>
+                        <div class="fw-bold">{{ employee.vet_college_code }}</div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        {% else %}
+        <div class="alert alert-warning">
+            <i class="bi bi-exclamation-triangle me-2"></i>
+            Tu cuenta no está vinculada a un registro de empleado. Contacta al administrador.
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

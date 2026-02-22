@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Detalle Certificado #{{ cert.certificate_number }} - Granja System{% endblock %}
+
+{% block page_title %}Certificado de Baja #{{ cert.certificate_number }}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Main Info -->
+    <div class="col-md-8">
+        <div class="card bg-dark border-secondary text-white mb-4">
+            <div class="card-header border-secondary d-flex justify-content-between align-items-center">
+                <span>Información del Certificado</span>
+                <div class="d-flex align-items-center gap-2">
+                    {% if cert.status == 'ACTIVE' %}
+                        <span class="badge bg-success">Activo</span>
+                    {% else %}
+                        <span class="badge bg-danger">Anulado</span>
+                    {% endif %}
+                    <span class="badge bg-info">Emisión: {{ local_now|default:cert.created_at|date:"d/m/Y H:i" }}</span>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if cert.status == 'VOIDED' %}
+                <div class="alert alert-danger border-danger bg-opacity-10 mb-4 d-flex align-items-center">
+                    <i class="bi bi-exclamation-triangle-fill fs-4 me-3"></i>
+                    <div>
+                        <h6 class="alert-heading fw-bold mb-1">Certificado Anulado</h6>
+                        <p class="mb-0 small">Este documento ha sido invalidado. <strong>Motivo:</strong> {{ cert.void_reason }}</p>
+                        <div class="mt-1 x-small text-muted">Por: {{ cert.voided_by.get_full_name|default:cert.voided_by.username }} el {{ cert.voided_at|date:"d/m/Y H:i" }}</div>
+                    </div>
+                </div>
+                {% endif %}
+                
+                <div class="row mb-4">
+                    <div class="col-sm-4 text-muted">Correlativo:</div>
+                    <div class="col-sm-8 fw-bold">{{ cert.certificate_number }}</div>
+                </div>
+                <div class="row mb-4">
+                    <div class="col-sm-4 text-muted">Animal ID:</div>
+                    <div class="col-sm-8">
+                        <span class="badge bg-secondary p-2 fs-6">{{ cert.animal_id }}</span>
+                    </div>
+                </div>
+                <div class="row mb-4">
+                    <div class="col-sm-4 text-muted">Causa de Baja:</div>
+                    <div class="col-sm-8">{{ cert.cause.name }} ({{ cert.system_affected.name }})</div>
+                </div>
+                <div class="row mb-4">
+                    <div class="col-sm-4 text-muted">Fecha de Muerte:</div>
+                    <div class="col-sm-8">{{ cert.death_date|date:"d/m/Y" }}</div>
+                </div>
+                <div class="row mb-4">
+                    <div class="col-sm-4 text-muted">Ubicación:</div>
+                    <div class="col-sm-8">
+                        {{ cert.location.name }} - {{ cert.section.name }} - Corral: {{ cert.corral|default:"N/A" }}
+                    </div>
+                </div>
+                <div class="row mb-4">
+                    <div class="col-sm-4 text-muted">Lote y Peso:</div>
+                    <div class="col-sm-8">
+                        Lote: {{ cert.batch|default:"N/A" }} | Peso: {{ cert.weight|default:"0" }} Kg
+                    </div>
+                </div>
+                
+                <hr class="border-secondary">
+                
+                <div class="mb-4">
+                    <h6 class="text-info fw-bold">Evaluación Externa</h6>
+                    <p class="text-white-50 p-2 bg-black rounded border border-secondary">{{ cert.external_eval|linebreaks|default:"Sin evaluación registrada." }}</p>
+                </div>
+                
+                <div class="mb-0">
+                    <h6 class="text-info fw-bold">Evaluación Interna</h6>
+                    <p class="text-white-50 p-2 bg-black rounded border border-secondary">{{ cert.internal_eval|linebreaks|default:"Sin evaluación registrada." }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar Info / Actions -->
+    <div class="col-md-4">
+        <!-- Actions Card -->
+        <div class="card bg-dark border-secondary text-white mb-4 shadow-sm">
+            <div class="card-header border-secondary bg-black">Acciones</div>
+            <div class="card-body d-grid gap-2">
+                <a href="{% url 'certificate_export' cert.pk %}" class="btn btn-danger py-2">
+                    <i class="bi bi-file-earmark-pdf me-2"></i> Descargar PDF
+                </a>
+                
+                {% if cert.status == 'ACTIVE' %}
+                    {% if request.user.is_superuser or request.user.fk_rol.name == 'Gerente' or cert.veterinarian == request.user %}
+                    <a href="{% url 'certificate_edit' cert.pk %}" class="btn btn-outline-warning py-2">
+                        <i class="bi bi-pencil me-2"></i> Editar Datos
+                    </a>
+                    {% endif %}
+                {% else %}
+                    <div class="alert alert-danger py-2 mb-0 text-center small fw-bold">
+                        ANULADO - No editable
+                    </div>
+                {% endif %}
+                
+                <a href="{% url 'certificate_list' %}" class="btn btn-outline-secondary py-2">
+                    <i class="bi bi-arrow-left me-2"></i> Volver al Historial
+                </a>
+            </div>
+        </div>
+
+        <!-- Veterinarian Card -->
+        <div class="card bg-dark border-secondary text-white mb-4">
+            <div class="card-header border-secondary">Veterinario Responsable</div>
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-3">
+                    <i class="bi bi-person-badge fs-2 text-info me-3"></i>
+                    <div>
+                        <div class="fw-bold">{{ cert.vet_name }}</div>
+                        <small class="text-muted">C.I: {{ cert.vet_cedula }}</small>
+                    </div>
+                </div>
+                <div class="small">
+                    <div class="mb-1 text-muted">Cod. M.P.P.S: <span class="text-white">{{ cert.vet_mpps_code|default:"0" }}</span></div>
+                    <div class="mb-1 text-muted">Cod. Colegio: <span class="text-white">{{ cert.vet_college_code|default:"N/A" }}</span></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Audit Card -->
+        <div class="card bg-dark border-secondary text-white">
+            <div class="card-header border-secondary small">Auditoría</div>
+            <div class="card-body py-2 small">
+                <div class="text-muted mb-1">Registrado: <span class="text-white">{{ cert.created_at|date:"d/m/Y H:i" }}</span></div>
+                <div class="text-muted">Actualizado: <span class="text-white">{{ cert.updated_at|date:"d/m/Y H:i" }}</span></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

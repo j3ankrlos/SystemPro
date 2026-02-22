@@ -32,10 +32,16 @@
                         <tbody>
                             {% for planilla in planillas %}
                             <tr>
-                                <td class="fw-bold">#{{ planilla.id }}</td>
+                                <td class="fw-bold">{% trans "Planilla" %} #{{ planilla.planilla_number|default:planilla.id }}</td>
                                 <td><span class="badge bg-outline-info border border-info text-info">{{ planilla.pic_number|default:"-" }}</span></td>
                                 <td>{{ planilla.date|date:"d/m/Y" }}</td>
-                                <td>{{ planilla.responsible.get_full_name|default:planilla.responsible.username }}</td>
+                                <td>
+                                    {% if planilla.responsible %}
+                                        {{ planilla.responsible.get_full_name|default:planilla.responsible.username }}
+                                    {% else %}
+                                        <span class="text-muted small">{% trans "Sin responsable" %}</span>
+                                    {% endif %}
+                                </td>
                                 <td>{{ planilla.traspaso_reference|default:"-" }}</td>
                                 <td>
                                     {% if planilla.status == 'OPEN' %}
@@ -46,20 +52,12 @@
                                 </td>
                                 <td class="text-center">
                                     <div class="d-flex justify-content-center gap-2">
-                                        <!-- Generar PDF -->
-                                        <a href="{% url 'consumption_export' planilla.pk %}" 
-                                           class="btn btn-outline-danger btn-sm rounded-circle hover-scale shadow-sm d-flex align-items-center justify-content-center" 
-                                           title="Generar y Guardar PDF"
-                                           style="width: 38px; height: 38px;">
-                                            <i class="bi bi-file-earmark-pdf-fill"></i>
-                                        </a>
-
                                         <!-- Ver PDF Guardado -->
-                                        <a href="{% if planilla.pdf_file %}{{ planilla.pdf_file.url }}{% else %}#{% endif %}" 
+                                        <a href="{% url 'consumption_export' planilla.pk %}" 
                                            class="btn btn-outline-info btn-sm rounded-circle hover-scale shadow-sm d-flex align-items-center justify-content-center position-relative" 
-                                           title="{% if planilla.pdf_file %}Ver PDF Guardado{% else %}Sin PDF generado{% endif %}"
+                                           title="Ver Certificado"
                                            target="_blank"
-                                           {% if not planilla.pdf_file %}style="pointer-events: none; opacity: 0.3; width: 38px; height: 38px;"{% else %}style="width: 38px; height: 38px;"{% endif %}>
+                                           style="width: 38px; height: 38px;">
                                             <i class="bi bi-eye-fill"></i>
                                             {% if planilla.pdf_file %}
                                                 <span class="position-absolute top-0 start-100 translate-middle p-1 bg-success border border-dark rounded-circle" style="padding: 0.25rem !important;"></span>

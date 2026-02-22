@@ -30,7 +30,7 @@ def export_consumption_to_pdf(consumption_record, output_buffer):
         # --- Header Mapping ---
         # Adjusted according to specific user coordinates
         ws.range('L2').value = consumption_record.pic_number or ""
-        ws.range('N2').value = consumption_record.traspaso_reference or str(consumption_record.id)
+        ws.range('N2').value = consumption_record.traspaso_reference or str(consumption_record.planilla_number or consumption_record.id)
         
         # Date components (Rectified: P3, Q3, R3)
         ws.range('P3').value = consumption_record.date.day
@@ -93,3 +93,69 @@ def export_consumption_to_pdf(consumption_record, output_buffer):
         except:
             pass
         # Optional: kill excel process if it hangs, but app.quit() should work on Windows
+
+def export_transfer_to_pdf(transfer_request, output_buffer):
+    """
+    Fills the TransferRequest Excel template and exports it to PDF using xlwings.
+    """
+    template_path = os.path.join(settings.MEDIA_ROOT, 'templates', 'excel', 'PlanillaSolicitud.xlsx')
+    
+    if not os.path.exists(template_path):
+        raise FileNotFoundError(f"Template not found at {template_path}")
+
+    app = xw.App(visible=False)
+    
+    try:
+        wb = app.books.open(template_path)
+        ws = wb.sheets[0]
+            
+        # --- Header Mapping ---
+        # D7: Solicitante (Column 4)
+        requester_name = ""
+        if transfer_request.requester:
+            requester_name = transfer_request.requester.get_full_name() or transfer_request.requester.username
+        ws.range('D7').value = requester_name
+        
+        # I7: N° Solicitud (Column 9)
+        ws.range('I7').value = str(transfer_request.sequence_number or transfer_request.id).zfill(6)
+        
+        # L7: Fecha (Column 12)
+        ws.range('L7').value = transfer_request.created_at.strftime('%d/%m/%Y')
+        
+        # --- Details Mapping ---
+        start_row = 11
+        details = transfer_request.details.all()[:24] # Limit to template capacity
+        for i, detail in enumerate(details):
+            row = start_row + i
+            ws.range(f'B{row}').value = i + 1
+            ws.range(f'C{row}').value = detail.product.code
+            ws.range(f'D{row}').value = detail.product.name
+            ws.range(f'H{row}').value = detail.product.unit_measure
+            
+            # Show approved quantity if finalized, otherwise requested
+            if transfer_request.status in ['APPROVED', 'REJECTED'] and detail.quantity_approved is not None:
+                qty = float(detail.quantity_approved)
+            else:
+                qty = float(detail.quantity_requested or 0)
+                
+            ws.range(f'J{row}').value = qty
+
+        # --- Export to PDF ---
+        temp_pdf = os.path.join(settings.MEDIA_ROOT, f'temp_solicitud_{transfer_request.id}.pdf')
+        ws.to_pdf(temp_pdf)
+        
+        with open(temp_pdf, 'rb') as f:
+            output_buffer.write(f.read())
+            
+        wb.close()
+        if os.path.exists(temp_pdf):
+            try:
+                os.remove(temp_pdf)
+            except:
+                pass
+                
+    finally:
+        try:
+            app.quit()
+        except:
+            pass

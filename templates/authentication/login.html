@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="es" data-bs-theme="dark">
 <head>
@@ -61,10 +62,9 @@
 <body>
 
     <div class="login-card">
-        <div class="brand-logo">
-            <i class="bi bi-box-seam"></i>
+        <div class="text-center mb-4">
+            <img src="{% static 'img/Logo.png' %}" alt="Logo" class="img-fluid" style="max-height: 100px;">
         </div>
-        <h3 class="text-center mb-4 text-white">Granja System</h3>
         <p class="text-center text-secondary mb-4">Ingresa tus credenciales para continuar</p>
 
         {% if form.errors %}

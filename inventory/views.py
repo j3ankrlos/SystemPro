@@ -20,6 +20,46 @@ from .forms import TransferRequestForm, TransferDetailFormSet, StockEntryForm, S
 from core.models import Notification
 from pathlib import Path
 import openpyxl
+import io
+from .utils.pdf_export import export_consumption_to_pdf, export_transfer_to_pdf
+
+def _generate_consumption_pdf(record):
+    """Helper to generate and save the PDF for a consumption record."""
+    output = io.BytesIO()
+    try:
+        export_consumption_to_pdf(record, output)
+        content = output.getvalue()
+        filename = f"Planilla_Consumo_{record.id}_{record.date.strftime('%d-%m-%Y')}.pdf"
+        if record.pdf_file:
+            try:
+                record.pdf_file.delete(save=False)
+            except:
+                pass
+        record.pdf_file.save(filename, ContentFile(content), save=True)
+        return True
+    except Exception as e:
+        print(f"Error generating PDF for consumption {record.id}: {e}")
+        return False
+
+def _generate_transfer_pdf(req):
+    """Helper to generate and save the PDF for a transfer request."""
+    output = io.BytesIO()
+    try:
+        export_transfer_to_pdf(req, output)
+        content = output.getvalue()
+        # Ensure we have a safe filename
+        date_str = req.created_at.strftime('%d-%m-%Y') if req.created_at else timezone.now().strftime('%d-%m-%Y')
+        filename = f"Solicitud_{req.id}_{date_str}.pdf"
+        if req.pdf_file:
+            try:
+                req.pdf_file.delete(save=False)
+            except:
+                pass
+        req.pdf_file.save(filename, ContentFile(content), save=True)
+        return True
+    except Exception as e:
+        print(f"Error generating PDF for transfer {req.id}: {e}")
+        return False
 
 
 class InventoryA002ListView(LoginRequiredMixin, ListView):
@@ -89,6 +129,10 @@ class TransferRequestCreateView(LoginRequiredMixin, CreateView):
                 self.object.save()
                 details.instance = self.object
                 details.save()
+            
+            # Silent PDF generation
+            _generate_transfer_pdf(self.object)
+                
             messages.success(self.request, 'Solicitud creada correctamente.')
             return super().form_valid(form)
         else:
@@ -177,14 +221,20 @@ def approve_request(request, pk):
                 req.approver = request.user
                 req.save()
                 
+                # Silent PDF generation for the final approved document
+                _generate_transfer_pdf(req)
+                
                 # Notification
                 Notification.objects.create(
                     user=req.requester,
                     title='Solicitud Aprobada',
                     message=f'Tu solicitud #{req.id} ha sido aprobada. {len(transferred_items)} productos transferidos.',
                     notification_type=Notification.NotificationType.SUCCESS,
-                    link_url=f'/inventory/requests/{req.id}/print/'
+                    link_url=f'/inventory/requests/{req.id}/pdf/'
                 )
+                
+            # Silent PDF generation for the final approved document (outside atomic for safety)
+            _generate_transfer_pdf(req)
                 
             messages.success(request, f'Solicitud #{req.id} aprobada exitosamente.')
             return redirect('transfer_request_list')
@@ -211,6 +261,9 @@ def reject_request(request, pk):
         req.status = TransferRequest.Status.REJECTED
         req.approver = request.user
         req.save()
+        
+        # Silent PDF generation for the final document
+        _generate_transfer_pdf(req)
         
         # Create notification for requester
         Notification.objects.create(
@@ -584,6 +637,10 @@ class ConsumptionCreateView(LoginRequiredMixin, CreateView):
                 self.object = form.save()
                 details.instance = self.object
                 details.save()
+            
+            # Silent PDF generation
+            _generate_consumption_pdf(self.object)
+            
             messages.success(self.request, _("Planilla de consumo creada exitosamente."))
             return super().form_valid(form)
         else:
@@ -619,6 +676,10 @@ class ConsumptionUpdateView(LoginRequiredMixin, UpdateView):
                 self.object = form.save()
                 details.instance = self.object
                 details.save()
+            
+            # Silent PDF generation
+            _generate_consumption_pdf(self.object)
+            
             messages.success(self.request, _("Planilla de consumo actualizada exitosamente."))
             return super().form_valid(form)
         else:
@@ -631,35 +692,57 @@ def consumption_close(request, pk):
     if planilla.status == ConsumptionRecord.Status.OPEN:
         planilla.status = ConsumptionRecord.Status.CLOSED
         planilla.save()
+        # Regenerate PDF on close to ensure final data is fixed
+        _generate_consumption_pdf(planilla)
         messages.success(request, _("Planilla cerrada exitosamente."))
     return redirect('consumption_list')
 
 class ConsumptionExportPDFView(LoginRequiredMixin, View):
     def get(self, request, pk, *args, **kwargs):
         record = get_object_or_404(ConsumptionRecord, pk=pk)
+        
+        # If PDF doesn't exist, try to generate it now
+        if not record.pdf_file or not Path(record.pdf_file.path).exists():
+            if not _generate_consumption_pdf(record):
+                messages.error(request, "Error al generar el PDF.")
+                return redirect('consumption_list')
+
         try:
-            from .utils.pdf_export import export_consumption_to_pdf
-            import io
-            
-            # Generate PDF content
-            output = io.BytesIO()
-            export_consumption_to_pdf(record, output)
-            pdf_content = output.getvalue()
-            output.close()
-            
             filename = f"Planilla_Consumo_{record.id}_{record.date.strftime('%d-%m-%Y')}.pdf"
-            
-            # Save to model field (archiving)
-            if record.pdf_file:
-                try:
-                    record.pdf_file.delete(save=False)
-                except:
-                    pass
-            record.pdf_file.save(filename, ContentFile(pdf_content), save=True)
-            
-            # Return the file? No, User wants silent save and refresh.
-            messages.success(request, f"PDF Generado correctamente. Ahora puede visualizarlo con el botón 'Ver'.")
-            return redirect('consumption_list')
+            from django.http import FileResponse
+            response = FileResponse(record.pdf_file.open('rb'), content_type='application/pdf')
+            # Serve inline to open in browser
+            response['Content-Disposition'] = f'inline; filename="{filename}"'
+            return response
         except Exception as e:
-            messages.error(request, f"Error al generar el PDF: {str(e)}")
+            messages.error(request, f"Error al abrir el PDF: {str(e)}")
             return redirect('consumption_list')
+
+@login_required
+def export_transfer_request_pdf(request, pk):
+    """
+    Serves the TransferRequest PDF. Generates it if missing.
+    """
+    req = get_object_or_404(TransferRequest, pk=pk)
+    
+    if not req.pdf_file:
+        if not _generate_transfer_pdf(req):
+            messages.error(request, "Error al generar el PDF.")
+            return redirect('transfer_request_list')
+
+    try:
+        if not req.pdf_file or not Path(req.pdf_file.path).exists():
+             # Last attempt to generate if field is empty or file missing
+             if not _generate_transfer_pdf(req):
+                 raise FileNotFoundError("El archivo no existe en el disco y la regeneración falló.")
+        
+        date_str = req.created_at.strftime('%d-%m-%Y') if req.created_at else timezone.now().strftime('%d-%m-%Y')
+        filename = f"Solicitud_{req.id}_{date_str}.pdf"
+        
+        from django.http import FileResponse
+        response = FileResponse(req.pdf_file.open('rb'), content_type='application/pdf')
+        response['Content-Disposition'] = f'inline; filename="{filename}"'
+        return response
+    except Exception as e:
+        messages.error(request, f"Error al abrir el PDF: {str(e)}")
+        return redirect('transfer_request_list')

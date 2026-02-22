@@ -50,7 +50,19 @@ class DeathCertificate(models.Model):
         NATURAL = "NATURAL", _("Natural")
         SACRIFICIO = "SACRIFICIO", _("Sacrificio")
 
+    class Status(models.TextChoices):
+        ACTIVE = "ACTIVE", _("Activo")
+        VOIDED = "VOIDED", _("Anulado")
+
     certificate_number = models.CharField(max_length=50, unique=True, verbose_name=_("N° Certificado/Correlativo"))
+    correlative = models.IntegerField(unique=True, null=True, blank=True, verbose_name=_("Correlativo Numérico"))
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.ACTIVE, verbose_name=_("Estado"))
+    
+    # Void Data
+    void_reason = models.TextField(blank=True, null=True, verbose_name=_("Motivo de Anulación"))
+    voided_at = models.DateTimeField(null=True, blank=True, verbose_name=_("Fecha/Hora de Anulación"))
+    voided_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='voided_certificates', verbose_name=_("Anulado Por"))
+
     date_issued = models.DateField(verbose_name=_("Fecha de Emisión"))
     
     # Veterinarian Data (Auto-populated from User profile)
@@ -59,6 +71,8 @@ class DeathCertificate(models.Model):
     vet_college_code = models.CharField(max_length=50, blank=True, verbose_name=_("Cod. Colegio"))
     vet_mpps_code = models.CharField(max_length=50, blank=True, verbose_name=_("Cod. M.P.P.S."))
     production_area = models.CharField(max_length=100, blank=True, verbose_name=_("Área de Producción"))
+    production_unit = models.CharField(max_length=150, blank=True, verbose_name=_("Unidad de Producción"))
+    vet_acronyms = models.CharField(max_length=50, blank=True, verbose_name=_("Siglas"))
 
     # Animal Data (Semoviente)
     animal_id = models.CharField(max_length=50, verbose_name=_("ID/Código Animal"))
@@ -107,6 +121,9 @@ class DeathCertificate(models.Model):
     
     supervisor_approval = models.BooleanField(default=False, verbose_name=_("Aprobación Supervisor"))
     supervisor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='certificates_approved', verbose_name=_("Supervisor que Aprueba"))
+    
+    # Persistent Documents
+    pdf_file = models.FileField(upload_to='certificates/pdfs/', null=True, blank=True, verbose_name=_("Archivo PDF"))
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

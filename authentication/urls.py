@@ -16,6 +16,10 @@ urlpatterns = [
     path('roles/<int:pk>/update/', views.RoleUpdateView.as_view(), name='role_update'),
     path('roles/<int:pk>/delete/', views.RoleDeleteView.as_view(), name='role_delete'),
     
+    # User Profile (self-service)
+    path('profile/', views.ProfileDetailView.as_view(), name='profile'),
+    path('profile/edit/', views.ProfileUpdateView.as_view(), name='profile_edit'),
+    
     # API
     path('api/get-employee-details/', views.get_employee_details, name='get_employee_details'),
 ]

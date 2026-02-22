@@ -1,7 +1,7 @@
+{% load static %}
 <nav id="sidebar" class="bg-dark border-end border-secondary d-flex flex-column">
-    <div class="sidebar-header p-3 border-bottom border-secondary">
-        <h3 class="text-white fs-5">Granja System</h3>
-        <small class="text-secondary">Gestión Integral</small>
+    <div class="sidebar-header border-bottom border-secondary d-flex align-items-center justify-content-center" style="height: 70px;">
+        <img src="{% static 'img/Logo.png' %}" alt="Logo" class="img-fluid" style="max-height: 50px;">
     </div>
 
     <ul class="list-unstyled components p-2">
@@ -129,8 +129,11 @@
             <div class="flex-grow-1 ms-3">
                 <div class="fw-bold">{{ user.username }}</div>
                 <small class="text-secondary">{{ user.fk_rol.name|default:"Sin Rol" }}</small>
-                <div class="mt-1">
-                    <a href="{% url 'password_change' %}" class="text-info x-small text-decoration-none" style="font-size: 0.75rem;">
+                <div class="mt-1 d-flex flex-column gap-1">
+                    <a href="{% url 'authentication:profile' %}" class="text-info text-decoration-none" style="font-size: 0.75rem;">
+                        <i class="bi bi-person-circle"></i> Mi Perfil
+                    </a>
+                    <a href="{% url 'password_change' %}" class="text-secondary text-decoration-none" style="font-size: 0.75rem;">
                         <i class="bi bi-key-fill"></i> Cambiar contraseña
                     </a>
                 </div>

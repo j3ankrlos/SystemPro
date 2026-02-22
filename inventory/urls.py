@@ -17,6 +17,7 @@ urlpatterns = [
     path('requests/<int:pk>/reject/', views.reject_request, name='transfer_request_reject'),
     path('requests/<int:pk>/print/', views.print_request, name='transfer_request_print'),
     path('requests/<int:pk>/excel/', views.export_transfer_request_excel, name='transfer_request_excel'),
+    path('requests/<int:pk>/pdf/', views.export_transfer_request_pdf, name='transfer_request_pdf'),
     
     # Entradas de Almacén (A002)
     path('entries/', views.StockEntryListView.as_view(), name='stock_entry_list'),

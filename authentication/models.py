@@ -123,6 +123,13 @@ class CustomUser(AbstractBaseUser):
             return self.fk_rol.permissions.filter(code=perm).exists()
         return False
 
+    def has_perms(self, perm_list, obj=None):
+        """
+        Returns True if the user has each of the specified permissions.
+        If obj is passed, the check is for the specific object.
+        """
+        return all(self.has_perm(perm, obj) for perm in perm_list)
+
     def has_module_perms(self, app_label):
         if self.is_active and self.is_superuser:
             return True

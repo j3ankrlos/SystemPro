@@ -1,0 +1,2 @@
+INFO 2026-02-22 01:25:29,964 security_middleware SECURITY: Acceso SENSIBLE por admin a /inventory/requests/4/approve/ desde IP: 127.0.0.1
+INFO 2026-02-22 01:38:54,161 security_middleware SECURITY: Acceso SENSIBLE por admin a /inventory/requests/5/approve/ desde IP: 127.0.0.1

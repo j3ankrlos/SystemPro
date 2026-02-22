@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load i18n %}
 
 {% block title %}Solicitudes - Granja System{% endblock %}
 
@@ -28,9 +29,15 @@
                     <tbody>
                         {% for req in requests %}
                         <tr>
-                            <td>{{ req.id }}</td>
+                            <td>{{ req.sequence_number|default:req.id }}</td>
                             <td>{{ req.created_at|date:"d/m/Y H:i" }}</td>
-                            <td>{{ req.requester.username }}</td>
+                            <td>
+                                {% if req.requester %}
+                                    {{ req.requester.username }}
+                                {% else %}
+                                    <span class="text-muted">{% trans "Desconocido" %}</span>
+                                {% endif %}
+                            </td>
                             <td>
                                 {% if req.status == 'PENDING' %}
                                 <span class="badge bg-warning text-dark">Pendiente</span>
@@ -42,20 +49,27 @@
                                 <span class="badge bg-secondary">{{ req.get_status_display }}</span>
                                 {% endif %}
                             </td>
-                            <td>{{ req.approver.username|default:"-" }}</td>
-                            <td class="text-end">
-                                <a href="{% url 'transfer_request_print' req.id %}" target="_blank"
-                                    class="btn btn-sm btn-outline-info" title="Ver/Imprimir HTML">
-                                    <i class="bi bi-printer"></i>
-                                </a>
-                                <a href="{% url 'transfer_request_excel' req.id %}" class="btn btn-sm btn-outline-success" title="Descargar Excel">
-                                    <i class="bi bi-file-earmark-excel"></i>
-                                </a>
-                                {% if req.status == 'PENDING' %}
-                                <a href="{% url 'transfer_request_review' req.id %}" class="btn btn-sm btn-outline-warning" title="Revisar y Aprobar">
-                                    <i class="bi bi-eye"></i>
-                                </a>
+                            <td>
+                                {% if req.approver %}
+                                    {{ req.approver.username }}
+                                {% else %}
+                                    -
                                 {% endif %}
+                            </td>
+                            <td class="text-end">
+                                <div class="d-flex justify-content-end gap-2">
+                                    <!-- Ver PDF -->
+                                    <a href="{% url 'transfer_request_pdf' req.id %}" target="_blank"
+                                        class="btn btn-sm btn-outline-info" title="Ver Solicitud (PDF)">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+
+                                    {% if req.status == 'PENDING' %}
+                                    <a href="{% url 'transfer_request_review' req.id %}" class="btn btn-sm btn-outline-warning" title="Revisar y Aprobar">
+                                        <i class="bi bi-check2-circle"></i>
+                                    </a>
+                                    {% endif %}
+                                </div>
                             </td>
                         </tr>
                         {% empty %}
